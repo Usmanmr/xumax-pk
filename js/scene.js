@@ -13,6 +13,7 @@ const TAU = Math.PI * 2, D2R = Math.PI / 180;
 /* ------------------------------------------------------------------ helpers */
 const std = (o) => new THREE.MeshStandardMaterial(o);
 const phys = (o) => new THREE.MeshPhysicalMaterial(o);
+const V0 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const glow = (color, k = 2) => std({ color, emissive: color, emissiveIntensity: k, roughness: .4 });
 function add(parent, geo, material, o = {}) {
   const m = new THREE.Mesh(geo, material);
@@ -28,11 +29,11 @@ const cyl = (rt, rb, h, seg = 32, open = false) => new THREE.CylinderGeometry(rt
 const sph = (r, w = 32, h = 18) => new THREE.SphereGeometry(r, w, h);
 const cap = (r, len, seg = 16) => new THREE.CapsuleGeometry(r, len, 8, seg);
 const tor = (R, r, arc = TAU, seg = 48) => new THREE.TorusGeometry(R, r, 14, seg, arc);
-function frameGeo(w, h, r, t, depth) {
+function frameGeo(w, h, r, t, depth, bev = .012) {
   const rrect = (p, W, H, R) => { const x = -W / 2, y = -H / 2; p.moveTo(x + R, y); p.lineTo(x + W - R, y); p.quadraticCurveTo(x + W, y, x + W, y + R); p.lineTo(x + W, y + H - R); p.quadraticCurveTo(x + W, y + H, x + W - R, y + H); p.lineTo(x + R, y + H); p.quadraticCurveTo(x, y + H, x, y + H - R); p.lineTo(x, y + R); p.quadraticCurveTo(x, y, x + R, y); };
   const sh = new THREE.Shape(); rrect(sh, w, h, r);
   const hole = new THREE.Path(); rrect(hole, w - 2 * t, h - 2 * t, Math.max(.01, r - t)); sh.holes.push(hole);
-  const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 3, curveSegments: 10 });
+  const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 10 });
   g.translate(0, 0, -depth / 2); return g;
 }
 function canvasTex(w, h, draw) {
@@ -46,7 +47,16 @@ function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 /* ------------------------------------------------------------------ palette */
 const COL = { ink: 0x05052a, navy: 0x0b0a44, indigo: 0x6340ff, or: 0xff6b45, or2: 0xff9a78, pink: 0xf9b8de, ok: 0x4fe0a6, lav: 0xb9b8e6 };
 const M = {
-  shell: phys({ color: 0x3427c6, roughness: .28, metalness: .05, clearcoat: 1, clearcoatRoughness: .1 }),
+  boot: phys({ color: 0xf0603a, roughness: .25, clearcoat: 1, clearcoatRoughness: .08 }),
+  sole: std({ color: 0x2c2448, roughness: .8 }),
+  panel: phys({ color: 0x26235e, roughness: .35, clearcoat: .6 }),
+  screen: phys({ color: 0x06050c, roughness: .1, clearcoat: 1 }),
+  earSlot: std({ color: 0xb8667f, roughness: .6 }),
+  antX: phys({ color: 0xff9c8a, emissive: 0xff7a62, emissiveIntensity: .9, roughness: .25, transmission: .25, thickness: .05, clearcoat: 1 }),
+  handMetal: std({ color: 0xc9c8d8, metalness: .85, roughness: .28 }),
+  gold: std({ color: 0xe0b24a, metalness: 1, roughness: .25 }),
+  socket: std({ color: 0x1a1640, roughness: .5 }),
+  shell: phys({ color: 0x2e2b86, roughness: .28, metalness: .05, clearcoat: 1, clearcoatRoughness: .1 }),
   rim: phys({ color: 0xff6b45, roughness: .3, clearcoat: 1, clearcoatRoughness: .15 }),
   visor: phys({ color: 0x05041c, roughness: .06, metalness: .3, clearcoat: 1, clearcoatRoughness: .02 }),
   visorFrame: phys({ color: 0x0d0a52, roughness: .2, clearcoat: 1 }),
@@ -201,45 +211,47 @@ function buildClock() {
 }
 
 /* ------------------------------------------------------------------ MaxBot */
-// His face is drawn from the same SVG as the 2D MaxBot (visor area 30..90 x 30..66), so he looks the same everywhere.
-const FACE_DEFS = `<defs>
-<linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25217e"/><stop offset=".45" stop-color="#0a0838"/><stop offset="1" stop-color="#010019"/></linearGradient>
-<radialGradient id="e" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fffaf5"/><stop offset=".35" stop-color="#ffc4a8"/><stop offset=".75" stop-color="#ff7a4d"/><stop offset="1" stop-color="#e2451e"/></radialGradient>
-<radialGradient id="g"><stop offset="0" stop-color="#ff8a5c" stop-opacity=".6"/><stop offset="1" stop-color="#ff8a5c" stop-opacity="0"/></radialGradient>
-<linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1a6e"/><stop offset="1" stop-color="#0b0940"/></linearGradient></defs>`;
-const EYES_OPEN = `<circle cx="48" cy="47" r="11" fill="url(#g)"/><circle cx="72" cy="47" r="11" fill="url(#g)"/>
-<ellipse cx="48" cy="47" rx="6" ry="7" fill="url(#e)"/><ellipse cx="72" cy="47" rx="6" ry="7" fill="url(#e)"/>
-<ellipse cx="48" cy="47.6" rx="4.2" ry="5" fill="none" stroke="#d2401c" stroke-width="1.2" opacity=".7"/><ellipse cx="72" cy="47.6" rx="4.2" ry="5" fill="none" stroke="#d2401c" stroke-width="1.2" opacity=".7"/>
-<ellipse cx="48.3" cy="48" rx="2.2" ry="2.7" fill="#3b0c04" opacity=".85"/><ellipse cx="72.3" cy="48" rx="2.2" ry="2.7" fill="#3b0c04" opacity=".85"/>
-<circle cx="46" cy="44.6" r="1.8" fill="#fff"/><circle cx="70" cy="44.6" r="1.8" fill="#fff"/>
-<circle cx="50.3" cy="49.8" r=".8" fill="#fff" opacity=".85"/><circle cx="74.3" cy="49.8" r=".8" fill="#fff" opacity=".85"/>`;
-const FACE_EYES = {
-  open: EYES_OPEN,
-  blink: EYES_OPEN + `<rect x="40.5" y="38.5" width="15" height="17.5" rx="6" fill="url(#l)"/><path d="M42.5 55.4h11" stroke="#6a60f4" stroke-width="1.1" stroke-linecap="round"/>
-<rect x="64.5" y="38.5" width="15" height="17.5" rx="6" fill="url(#l)"/><path d="M66.5 55.4h11" stroke="#6a60f4" stroke-width="1.1" stroke-linecap="round"/>`,
-  happy: `<circle cx="48" cy="46" r="9" fill="url(#g)"/><circle cx="72" cy="46" r="9" fill="url(#g)"/><path d="M41 50q7-9 14 0M65 50q7-9 14 0" fill="none" stroke="#ff9a78" stroke-width="3.4" stroke-linecap="round"/>`,
-  sleep: `<path d="M41 47q7 5 14 0M65 47q7 5 14 0" fill="none" stroke="#8f86ff" stroke-width="3" stroke-linecap="round"/>`,
-};
-const FACE_MOUTH = {
-  smile: `<path d="M52 58q8 6 16 0" fill="none" stroke="#f9b8de" stroke-width="3" stroke-linecap="round"/>`,
-  o: `<ellipse cx="60" cy="59" rx="4" ry="5" fill="#2a0a1a" stroke="#f9b8de" stroke-width="2.4"/>`,
-  flat: `<path d="M54 59.5h12" fill="none" stroke="#f9b8de" stroke-width="3" stroke-linecap="round"/>`,
-};
-const FACE_GLASS = `<ellipse cx="37" cy="58" rx="4" ry="2.2" fill="#f9b8de" opacity=".35"/><ellipse cx="83" cy="58" rx="4" ry="2.2" fill="#f9b8de" opacity=".35"/>
-<path d="M35 34q14-3 30-1l-15 26q-9-1-14-6q-3-8-1-19z" fill="#fff" opacity=".06"/><path d="M71 32.5h5l-13 31h-4z" fill="#fff" opacity=".05"/>
-<path d="M38 33.5q22-3 44 0" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".35"/>`;
+// His face is an LED dot-matrix screen, matched to the MaxBot render: peach arc eyes, rose cheeks, pink smile.
+const FACE_W = 1000, FACE_H = 600;
+function drawFeatures(g, eyes, mouth) {
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const eyeCol = g.createLinearGradient(0, 150, 0, 340); eyeCol.addColorStop(0, '#ffd6b0'); eyeCol.addColorStop(1, '#ff9858');
+  for (const cx of [338, 662]) {
+    const cy = 262;
+    if (eyes === 'open' || eyes === 'happy') { g.strokeStyle = eyeCol; g.lineWidth = eyes === 'happy' ? 48 : 42; g.beginPath(); g.arc(cx, cy + 75, 122, Math.PI + .36, TAU - .36); g.stroke(); }
+    else if (eyes === 'round') { g.fillStyle = eyeCol; g.beginPath(); g.ellipse(cx, cy, 66, 84, 0, 0, TAU); g.fill(); g.fillStyle = '#fff6ec'; g.beginPath(); g.arc(cx - 20, cy - 30, 19, 0, TAU); g.fill(); }
+    else if (eyes === 'blink') { g.strokeStyle = eyeCol; g.lineWidth = 34; g.beginPath(); g.moveTo(cx - 92, cy + 22); g.lineTo(cx + 92, cy + 22); g.stroke(); }
+    else if (eyes === 'sleep') { g.strokeStyle = '#d98a5e'; g.lineWidth = 34; g.beginPath(); g.arc(cx, cy - 45, 112, .42, Math.PI - .42); g.stroke(); }
+  }
+  g.fillStyle = eyes === 'happy' ? 'rgba(232,92,118,.95)' : 'rgba(196,72,96,.85)';
+  for (const cx of [165, 835]) { g.beginPath(); g.ellipse(cx, 385, 62, 40, 0, 0, TAU); g.fill(); }
+  const mCol = g.createLinearGradient(0, 380, 0, 500); mCol.addColorStop(0, '#ffc6ee'); mCol.addColorStop(1, '#f08cd0');
+  g.strokeStyle = mCol; g.fillStyle = mCol;
+  if (mouth === 'smile') { g.lineWidth = 40; g.beginPath(); g.moveTo(392, 402); g.quadraticCurveTo(500, 505, 608, 402); g.stroke(); }
+  else if (mouth === 'o') { g.lineWidth = 30; g.beginPath(); g.ellipse(500, 438, 44, 54, 0, 0, TAU); g.stroke(); }
+  else { g.lineWidth = 34; g.beginPath(); g.moveTo(430, 432); g.lineTo(570, 432); g.stroke(); }
+}
+function ledFace(eyes, mouth) {
+  const W = FACE_W, H = FACE_H;
+  const A = document.createElement('canvas'); A.width = W; A.height = H; const ga = A.getContext('2d'); drawFeatures(ga, eyes, mouth);
+  const px = ga.getImageData(0, 0, W, H).data;
+  const C = document.createElement('canvas'); C.width = W; C.height = H; const g = C.getContext('2d');
+  let gr = g.createRadialGradient(W * .5, H * .45, 40, W * .5, H * .5, W * .62); gr.addColorStop(0, '#1d1a2c'); gr.addColorStop(1, '#07060e');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.save(); g.filter = 'blur(16px)'; g.globalAlpha = .5; g.drawImage(A, 0, 0); g.restore();
+  const P = 12, R = 4.5;
+  for (let y = P / 2; y < H; y += P) for (let x = P / 2; x < W; x += P) {
+    const i = ((y | 0) * W + (x | 0)) * 4, a = px[i + 3] / 255;
+    g.fillStyle = a > .08 ? `rgba(${px[i]},${px[i + 1]},${px[i + 2]},${Math.min(1, a * 1.15)})` : 'rgba(70,64,110,.16)';
+    g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill();
+  }
+  gr = g.createLinearGradient(0, 0, 0, H * .5); gr.addColorStop(0, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.beginPath(); g.ellipse(W * .4, -H * .02, W * .58, H * .42, -.06, 0, TAU); g.fill();
+  const t = new THREE.CanvasTexture(C); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
 const faceTex = {};
 async function buildFaces() {
-  const jobs = [];
-  for (const e in FACE_EYES) for (const m in FACE_MOUTH) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 30 60 36" width="1000" height="600">${FACE_DEFS}<rect x="30" y="30" width="60" height="36" rx="14" fill="url(#v)"/>${FACE_EYES[e]}${FACE_MOUTH[m]}${FACE_GLASS}</svg>`;
-    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    jobs.push(img.decode().then(() => {
-      const c = document.createElement('canvas'); c.width = 1000; c.height = 600; c.getContext('2d').drawImage(img, 0, 0);
-      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; faceTex[e + ':' + m] = t;
-    }));
-  }
-  await Promise.all(jobs);
+  for (const e of ['open', 'round', 'happy', 'sleep', 'blink']) for (const m of ['smile', 'o', 'flat']) faceTex[e + ':' + m] = ledFace(e, m);
 }
 function roundRectGeo(w, h, r) {
   const sh = new THREE.Shape(), x = -w / 2, y = -h / 2;
@@ -253,14 +265,15 @@ function roundRectGeo(w, h, r) {
 function buildBot() {
   const B = { root: new THREE.Group() };
   const body = grp(B.root); B.body = body;
-  // legs + feet (SVG: legs 13 wide from the hips at y122, orange feet 23 wide)
+  const screw = (parent, x, y, z, ry = 0, rx = 0) => { const s = grp(parent, x, y, z); s.rotation.set(rx, ry, 0); add(s, cyl(.013, .013, .006, 16), M.metal, { rx: Math.PI / 2, cast: false }); add(s, box(.018, .003, .003, 0), M.metalDark, { z: .0035, rz: .6, cast: false }); return s; };
+  // legs: indigo, a silver ring, glossy orange boots with navy soles
   B.legs = [];
   for (const sx of [-1, 1]) {
     const leg = grp(body, sx * .13, .28, 0);
-    add(leg, cap(.062, .08), M.shell, { y: .19 - .28 });
-    add(leg, cyl(.072, .072, .042, 24), M.metal, { y: .18 - .28 });
-    add(leg, box(.23, .085, .2, .04), M.rim, { y: .055 - .28, z: .015 });
-    add(leg, box(.232, .03, .204, .012), M.rubber, { y: .015 - .28, z: .015 });
+    add(leg, cyl(.052, .052, .17, 24), M.shell, { y: -.06 });
+    add(leg, cyl(.057, .057, .03, 24), M.metal, { y: -.135 });
+    add(leg, box(.2, .11, .24, .05, 4), M.boot, { y: -.215, z: .02 });
+    add(leg, box(.205, .028, .245, .012), M.sole, { y: -.266, z: .02 });
     B.legs.push(leg);
   }
   // jets
@@ -273,47 +286,68 @@ function buildBot() {
     add(j, new THREE.ConeGeometry(.026, .17, 16), coreMat, { y: -.08, rx: Math.PI, cast: false, recv: false });
   }
   B.jetLight = new THREE.PointLight(0xff8a4a, 0, 3, 2); B.jetLight.position.set(0, -.15, .1); body.add(B.jetLight);
-  // torso
+  // torso: indigo with an orange bezel front and back, screws, chest panel with three buttons
   add(body, box(.52, .42, .36, .13, 5), M.shell, { y: .45 });
-  add(body, frameGeo(.535, .435, .15, .04, .07), M.rim, { y: .45, z: .0 });
-  add(body, box(.33, .18, .03, .05), M.visor, { y: .43, z: .175 });
-  [[-.088, 0xff6b45], [0, 0xf9b8de], [.088, 0x4fe0a6]].forEach(([x, c]) => add(body, box(.062, .075, .02, .015), glow(c, 1.6), { x, y: .43, z: .19 }));
-  add(body, cyl(.09, .1, .1, 24), M.metal, { y: .71 });
-  // head
+  add(body, frameGeo(.52, .42, .14, .014, .04, .007), M.rim, { y: .45, z: .158 });
+  add(body, frameGeo(.52, .42, .14, .014, .04, .007), M.rim, { y: .45, z: -.158 });
+  for (const [x, y] of [[-.2, .6], [.2, .6], [-.2, .3], [.2, .3]]) screw(body, x, y, .182);
+  add(body, box(.33, .17, .03, .05), M.panel, { y: .43, z: .175 });
+  B.chest = [[-.088, 0xff7a4a], [0, 0xf29ac8], [.088, 0x7fe0b0]].map(([x, c]) => add(body, box(.064, .068, .026, .016), phys({ color: c, emissive: c, emissiveIntensity: .35, roughness: .2, clearcoat: 1 }), { x, y: .43, z: .19 }));
+  // back: navy plate, screws, speaker grille, gold charging socket
+  const back = grp(body, 0, .45, -.18); back.rotation.y = Math.PI;
+  add(back, box(.44, .34, .02, .1), M.panel, { z: .004 });
+  for (const [x, y] of [[-.17, .12], [.17, .12], [-.17, -.12], [.17, -.12]]) screw(back, x, y, .016);
+  add(back, cyl(.052, .052, .012, 32), M.metal, { y: .07, z: .016, rx: Math.PI / 2 });
+  const holes = [[0, 0]]; for (let r = 1; r <= 2; r++) for (let k = 0; k < r * 6; k++) holes.push([Math.cos(k / (r * 6) * TAU) * r * .015, Math.sin(k / (r * 6) * TAU) * r * .015]);
+  holes.forEach(([x, y]) => add(back, cyl(.0045, .0045, .004, 8), M.black, { x, y: .07 + y, z: .023, rx: Math.PI / 2, cast: false }));
+  add(back, cyl(.058, .058, .01, 32), M.panel, { y: -.07, z: .014, rx: Math.PI / 2 });
+  add(back, tor(.048, .011, TAU, 40), M.gold, { y: -.07, z: .022 });
+  add(back, cyl(.04, .04, .006, 32), M.socket, { y: -.07, z: .019, rx: Math.PI / 2, cast: false });
+  for (const x of [-.018, .018]) { add(back, tor(.009, .003, TAU, 16), M.gold, { x, y: -.07, z: .023, cast: false }); add(back, cyl(.0075, .0075, .004, 12), M.black, { x, y: -.07, z: .022, rx: Math.PI / 2, cast: false }); }
+  B.socket = V0(0, .38, -.21);
+  add(body, cyl(.08, .09, .1, 24), M.metal, { y: .71 });
+  for (const y of [.69, .73]) add(body, tor(.083, .006, TAU, 24), M.metalDark, { y, rx: Math.PI / 2, cast: false });
+  // head: indigo shell, orange bezel round the front, indigo face plate with screws and side slots, black LED screen
   const head = grp(body, 0, 1.02, 0); B.head = head;
-  add(head, box(.84, .6, .5, .22, 6), M.shell);
-  add(head, frameGeo(.85, .61, .25, .045, .08), M.rim, { z: .0 });
-  add(head, box(.68, .44, .06, .16, 5), M.visorFrame, { y: -.01, z: .235 });
-  add(head, box(.62, .38, .06, .14, 5), M.visor, { z: .25 });
-  B.faceMat = phys({ map: faceTex['open:smile'], emissive: 0xffffff, emissiveMap: faceTex['open:smile'], emissiveIntensity: .55, roughness: .12, clearcoat: 1, clearcoatRoughness: .05 });
-  add(head, roundRectGeo(.6, .36, .14), B.faceMat, { z: .2815, cast: false });
-  const earRib = std({ color: 0x8f3f6f, roughness: .5 });
+  add(head, box(.84, .6, .5, .2, 6), M.shell);
+  add(head, frameGeo(.842, .602, .2, .016, .045, .008), M.rim, { z: .215 });
+  add(head, box(.8, .56, .04, .17, 5), M.shell, { z: .232 });
+  for (const [x, y] of [[-.345, .225], [.345, .225], [-.345, -.225], [.345, -.225]]) screw(head, x, y, .257);
+  for (const sx of [-1, 1]) for (const dx of [0, .016]) add(head, box(.006, .14, .006, .002), M.panel, { x: sx * (.362 + dx), y: .0, z: .256, cast: false });
+  add(head, box(.67, .41, .03, .13, 5), M.screen, { z: .255 });
+  B.faceMat = phys({ map: faceTex['open:smile'], emissive: 0xffffff, emissiveMap: faceTex['open:smile'], emissiveIntensity: .95, roughness: .08, clearcoat: 1, clearcoatRoughness: .04 });
+  add(head, roundRectGeo(.645, .385, .12), B.faceMat, { z: .2705, cast: false });
+  // pink ear cups with vent slots
   for (const sx of [-1, 1]) {
-    add(head, cap(.07, .12), M.pink, { x: sx * .46 });
-    for (const y of [.05, .015, -.02, -.055]) add(head, tor(.0705, .006, TAU, 28), earRib, { x: sx * .46, y, rx: Math.PI / 2, cast: false });
+    const ear = grp(head, sx * .455, -.01, 0);
+    add(ear, box(.1, .27, .27, .05, 4), M.pink);
+    for (const y of [-.06, -.02, .02, .06]) { add(ear, box(.07, .014, .01, .005), M.earSlot, { y, z: .133, cast: false }); add(ear, box(.01, .014, .15, .005), M.earSlot, { x: sx * .048, y, cast: false }); }
   }
-  // antenna
-  add(head, cyl(.05, .06, .04, 20), M.metal, { y: .31 });
-  for (let i = 0; i < 4; i++) add(head, tor(.026, .008, TAU, 20), M.metal, { y: .345 + i * .022, rx: Math.PI / 2 + (i % 2 ? .25 : -.25) });
-  const ant = grp(head, 0, .46, 0); B.ant = ant;
-  const bulb = std({ color: 0xffb08a, emissive: 0xff6b45, emissiveIntensity: 2.2, roughness: .3 });
-  add(ant, cap(.026, .1), bulb, { rz: Math.PI / 4 }); add(ant, cap(.026, .1), bulb, { rz: -Math.PI / 4 });
-  // arms: shoulder → upper arm → elbow → forearm → hand
+  // antenna: top button, a metal spring, a glowing salmon X
+  add(head, box(.13, .05, .12, .022), M.shell, { y: .3 });
+  const helix = []; for (let i = 0; i <= 120; i++) { const a = i / 120 * TAU * 6; helix.push(V0(Math.cos(a) * .024, .32 + i / 120 * .15, Math.sin(a) * .024)); }
+  add(head, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helix), 240, .0055, 8), M.metal);
+  const ant = grp(head, 0, .52, 0); B.ant = ant;
+  add(ant, cap(.03, .1), M.antX, { rz: Math.PI / 4 }); add(ant, cap(.03, .1), M.antX, { rz: -Math.PI / 4 });
+  // arms: metal shoulder ball, indigo upper arm with an orange stripe, metal elbow, indigo forearm, orange cuff, metal hand with orange fingertips
   B.arms = {};
   for (const [side, sx] of [['L', -1], ['R', 1]]) {
-    const sh = grp(body, sx * .27, .58, 0);
-    add(sh, sph(.068), M.metal);
+    const sh = grp(body, sx * .27, .6, 0);
+    add(sh, sph(.056), M.metal);
     const upper = grp(sh);
-    add(upper, cap(.046, .11), M.shell, { y: -.1 });
+    add(upper, cap(.042, .1), M.shell, { y: -.095 });
+    add(upper, cyl(.0445, .0445, .022, 20), M.rim, { y: -.1 });
     const elbow = grp(upper, 0, -.19, 0);
-    add(elbow, sph(.042), M.metal);
-    add(elbow, cap(.043, .09), M.shell, { y: -.08 });
-    add(elbow, sph(.052), M.rim, { y: -.165 });
-    if (side === 'L') { add(elbow, cyl(.051, .051, .035, 24), M.rubber, { y: -.08 }); add(elbow, cyl(.03, .03, .012, 24), std({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .6 }), { y: -.08, z: .05, rx: Math.PI / 2 }); }
+    add(elbow, sph(.045), M.metal);
+    add(elbow, cyl(.028, .028, .012, 20), M.metalDark, { x: sx * .042, rz: Math.PI / 2 });
+    add(elbow, cap(.04, .08), M.shell, { y: -.085 });
+    add(elbow, cyl(.05, .046, .045, 24), M.rim, { y: -.17 });
+    if (side === 'L') { add(elbow, cyl(.044, .044, .03, 24), M.rubber, { y: -.07 }); add(elbow, cyl(.026, .026, .012, 24), std({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .6 }), { y: -.07, z: .042, rx: Math.PI / 2 }); }
     const hand = grp(elbow, 0, -.22, 0);
-    add(hand, box(.085, .09, .05, .02), M.hand);
-    for (let i = -1; i <= 1; i++) add(hand, cap(.014, .04), M.hand, { x: i * .026, y: -.065 });
-    add(hand, cap(.014, .035), M.hand, { x: sx * -.05, y: -.02, rz: sx * -.6 });
+    add(hand, box(.08, .08, .045, .018), M.handMetal);
+    for (let i = -1; i <= 1; i++) { add(hand, cap(.013, .04), M.handMetal, { x: i * .025, y: -.062 }); add(hand, sph(.015, 12, 8), M.rim, { x: i * .025, y: -.09 }); }
+    add(hand, cap(.013, .03), M.handMetal, { x: sx * -.05, y: -.02, rz: sx * -.6 }); add(hand, sph(.015, 12, 8), M.rim, { x: sx * -.064, y: -.042 });
+    if (side === 'L') add(hand, sph(.011, 12, 8), glow(0x4fe0a6, 2.4), { x: .0, y: .012, z: .024, cast: false });
     const grip = grp(hand, 0, -.07, .0);
     B.arms[side] = { sh, upper, elbow, hand, grip };
   }
@@ -504,27 +538,55 @@ function buildCoffee() {
   const cup = buildItems().mug; cup.scale.setScalar(.9); cup.position.set(0, .085, .22); mc.add(cup); S.cup = cup;
   return S;
 }
-function buildBean() {
-  const S = station('bean', -6.5, .6, .55), g = S.g;
-  add(g, cyl(1.0, 1.0, .012, 64), std({ color: 0xf9b8de, roughness: .95 }), { y: .006, cast: false });
-  const geo = new THREE.SphereGeometry(.62, 64, 40);
-  const p = geo.attributes.position, v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i);
-    let y = v.y; if (y < -.2) y = -.2 + (y + .2) * .15;        // flat bottom
-    const back = Math.max(0, -v.z) * .55;                       // taller back
-    const dent = Math.exp(-((v.x * v.x) / .08 + ((v.z - .05) ** 2) / .08)) * .22; // seat dent
-    y = y * (.72 + back) - (y > 0 ? dent : 0);
-    const wob = 1 + Math.sin(v.x * 9) * .015 + Math.sin(v.z * 11) * .015;
-    p.setXYZ(i, v.x * 1.12 * wob, y + .2, v.z * wob);
-  }
-  geo.computeVertexNormals();
-  add(g, geo, M.fabric, { y: .03 });
-  S.seat = new THREE.Vector3(0, .5, .05);
-  // side table with a mug
-  const t = grp(g, .8, 0, .32);
-  add(t, cyl(.2, .2, .03, 32), M.desk, { y: .45 }); add(t, cyl(.02, .02, .44, 12), M.metal, { y: .22 }); add(t, cyl(.14, .14, .02, 32), M.metal, { y: .01 });
-  const m = buildItems().mug; m.position.set(0, .52, 0); t.add(m); S.mug = m;
+function battTexture() {
+  const box = { lv: 0, on: false };
+  const t = canvasTex(256, 128, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.fillStyle = '#05052a'; rr(g, 0, 0, w, h, 22); g.fill();
+    g.strokeStyle = '#f5f4ff'; g.lineWidth = 8; rr(g, 28, 30, 150, 68, 12); g.stroke(); g.fillStyle = '#f5f4ff'; rr(g, 180, 50, 14, 28, 4); g.fill();
+    g.fillStyle = box.lv > .2 ? '#4fe0a6' : '#ff6b45'; rr(g, 38, 40, 130 * Math.max(.04, box.lv), 48, 6); g.fill();
+    if (box.on) { g.fillStyle = '#ffc53d'; g.beginPath(); g.moveTo(112, 34); g.lineTo(88, 70); g.lineTo(104, 70); g.lineTo(96, 96); g.lineTo(124, 56); g.lineTo(108, 56); g.closePath(); g.fill(); }
+    g.fillStyle = '#f5f4ff'; g.font = '700 30px Fredoka'; g.textAlign = 'right'; g.fillText(Math.round(box.lv * 100) + '%', 246, 76);
+  });
+  t.userData.set = (lv, on) => { if (Math.abs(lv - box.lv) < .005 && on === box.on) return; box.lv = lv; box.on = on; t.userData.draw(t.userData.g, 256, 128); t.needsUpdate = true; };
+  return t;
+}
+function buildCharge() {
+  const S = station('charge', -6.1, .75, 1.05), g = S.g;
+  const navy = phys({ color: 0x26235e, roughness: .35, clearcoat: .6 }), cream = phys({ color: 0xf3efdc, roughness: .35, clearcoat: .5 });
+  // floor pad with a bolt
+  add(g, cyl(.52, .55, .05, 64), navy, { y: .025, z: .1 });
+  add(g, tor(.535, .016, TAU, 96), glow(0xff6b45, 1.1), { y: .05, z: .1, rx: Math.PI / 2, cast: false });
+  const bolt = canvasTex(256, 256, (gg) => { gg.fillStyle = '#ff6b45'; gg.globalAlpha = .9; gg.beginPath(); gg.moveTo(150, 30); gg.lineTo(80, 140); gg.lineTo(126, 140); gg.lineTo(100, 228); gg.lineTo(178, 110); gg.lineTo(132, 110); gg.closePath(); gg.fill(); });
+  add(g, new THREE.PlaneGeometry(.42, .42), new THREE.MeshBasicMaterial({ map: bolt, transparent: true, depthWrite: false }), { y: .052, z: .1, rx: -Math.PI / 2, cast: false });
+  // the post
+  add(g, box(.5, 1.16, .22, .08, 4), navy, { y: .58, z: -.72 });
+  add(g, frameGeo(.51, 1.17, .08, .032, .05), M.rim, { y: .58, z: -.62 });
+  // round outlet (cream face, orange ring, two gold holes) with the two-pin plug in it
+  const out = grp(g, 0, .8, -.6);
+  add(out, cyl(.088, .088, .022, 40), cream, { rx: Math.PI / 2, z: .005 });
+  add(out, tor(.09, .016, TAU, 48), M.rim, { z: .014 });
+  for (const x of [-.04, .04]) add(out, tor(.016, .005, TAU, 20), M.gold, { x, z: .017, cast: false });
+  add(out, cyl(.05, .05, .09, 32), cream, { rx: Math.PI / 2, z: .06 });
+  add(out, cyl(.058, .058, .035, 32), M.rim, { rx: Math.PI / 2, z: .115 });
+  add(out, cyl(.03, .045, .03, 24), M.rim, { rx: Math.PI / 2, z: .145 });
+  S.plugBack = V0(0, .8, -.44);
+  // charge display and the hook the connector hangs on
+  S.dispTex = battTexture();
+  add(g, new THREE.PlaneGeometry(.3, .15), new THREE.MeshBasicMaterial({ map: S.dispTex }), { y: 1.02, z: -.604, cast: false });
+  add(g, box(.12, .03, .1, .01), M.metal, { x: .33, y: .58, z: -.66 });
+  add(g, box(.03, .06, .03, .01), M.metal, { x: .37, y: .6, z: -.62 });
+  S.hook = V0(.33, .64, -.58);
+  // the connector (round orange head, gold ring, two gold pins) and its cable
+  const conn = new THREE.Group(); scene.add(conn); S.conn = conn;
+  add(conn, cyl(.05, .05, .05, 32), M.rim, { rx: Math.PI / 2 });
+  add(conn, tor(.047, .008, TAU, 32), M.gold, { z: .025 });
+  add(conn, cyl(.04, .04, .004, 24), M.socket, { rx: Math.PI / 2, z: .026, cast: false });
+  for (const x of [-.018, .018]) add(conn, cyl(.006, .006, .03, 12), M.gold, { x, rx: Math.PI / 2, z: .036, cast: false });
+  add(conn, cyl(.026, .034, .06, 20), M.rim, { rx: Math.PI / 2, z: -.05 });
+  S.cableMat = phys({ color: 0xf0603a, roughness: .45, clearcoat: .4, emissive: 0xff6b45, emissiveIntensity: 0 });
+  S.cable = add(scene, new THREE.BufferGeometry(), S.cableMat, {});
+  S.cs = 'rest'; S.level = .18 + Math.random() * .22;
+  S.batt = new THREE.Sprite(new THREE.SpriteMaterial({ map: battTexture(), transparent: true, depthWrite: false })); S.batt.scale.set(.36, .18, 1); S.batt.visible = false; scene.add(S.batt);
   return S;
 }
 function leafGeo(len, wid) {
@@ -657,7 +719,7 @@ await buildFaces();
 buildClock();
 const bot = buildBot(); scene.add(bot.root);
 const items = buildItems();
-[buildDesk, buildReel, buildBoard, buildServer, buildCoffee, buildBean, buildPlant, buildPipe, buildEasel, buildGym].forEach((f) => f());
+[buildDesk, buildReel, buildBoard, buildServer, buildCoffee, buildCharge, buildPlant, buildPipe, buildEasel, buildGym].forEach((f) => f());
 
 
 /* ================================================================== behaviour */
@@ -683,7 +745,7 @@ function say(text, ms = 2600) { bub.innerHTML = text; bub.classList.add('show');
 /* face */
 const faceNow = { eyes: 'open', mouth: 'smile', blink: false };
 function applyFace() {
-  const e = faceNow.blink && faceNow.eyes === 'open' ? 'blink' : faceNow.eyes, t = faceTex[e + ':' + faceNow.mouth];
+  const e = faceNow.blink && faceNow.eyes !== 'sleep' ? 'blink' : faceNow.eyes, t = faceTex[e + ':' + faceNow.mouth];
   if (bot.faceMat.map !== t) { bot.faceMat.map = t; bot.faceMat.emissiveMap = t; bot.faceMat.needsUpdate = true; }
 }
 function setFace(eyes, mouth) { if (eyes === faceNow.eyes && mouth === faceNow.mouth) return; faceNow.eyes = eyes; faceNow.mouth = mouth; applyFace(); }
@@ -714,7 +776,7 @@ function setItem(side, name) {
 }
 
 /* bot body state */
-const BOT = { pos: V(), yaw: 0, vel: V(), lean: 0, roll: 0, sit: 0, bean: 0, headY: 0, headX: 0, jet: 0 };
+const BOT = { pos: V(), yaw: 0, vel: V(), lean: 0, roll: 0, sit: 0, headY: 0, headX: 0, jet: 0 };
 function freshPose() {
   return { L: null, R: null, Lw: null, Rw: null, itemL: null, itemR: null, upL: null, upR: null, eyes: 'open', mouth: 'smile', jets: false,
     sit: null, look: null, lean: 0, roll: 0, bob: 0, armK: 9 };
@@ -749,7 +811,7 @@ function updateFX(dt) {
 }
 
 /* ------------------------------------------------------------------ the props' own life */
-const desk = ST.desk, reel = ST.reel, board = ST.board, server = ST.server, coffee = ST.coffee, bean = ST.bean, plant = ST.plant, pipe = ST.pipe, easel = ST.easel, gym = ST.gym;
+const desk = ST.desk, reel = ST.reel, board = ST.board, server = ST.server, coffee = ST.coffee, charge = ST.charge, plant = ST.plant, pipe = ST.pipe, easel = ST.easel, gym = ST.gym;
 server.bugs.forEach((b) => { b.userData.home = b.position.clone(); b.userData.alive = true; b.userData.hits = 0; b.userData.pop = 0; });
 const liveBugs = () => server.bugs.filter((b) => b.userData.alive);
 let rackBack = 0;
@@ -857,20 +919,23 @@ const STN = {
       }
     },
   },
-  bean: {
-    S: bean, dur: [14, 22], say: ['Zzz…', 'Just resting my circuits.', 'Five more minutes…'],
-    spot: () => W(bean, .1, .3, .12), yaw: () => bean.g.rotation.y,
-    stop() { bean.mug.visible = true; },
-    start() { this.nz = 0; },
-    pose(t, P) {
-      P.sit = 'bean'; P.lean = -.32; P.eyes = 'sleep'; P.mouth = 'flat'; P.armK = 6;
-      P.L = V(-.36, .3, .2); P.R = V(.36, .3, .2);
-      const k = sipCycle(t, 7, 11);
-      if (k > 0 && k < 3.4) {
-        P.eyes = 'open'; P.mouth = 'smile';
-        if (k < .8 || k > 2.7) { P.Rw = worldPos(bean.mug).add(V(0, .03, 0)); bean.mug.visible = true; }
-        else { bean.mug.visible = false; P.itemR = 'mug2'; P.R = V(.12, .86, .27); P.upR = .55; P.eyes = 'happy'; }
-      } else if (t > this.nz) { this.nz = t + 1.4; fx('z', worldPos(bot.head).add(V(.25, .35, 0)), { v: V(.12, .22, 0), life: 2.2, size: .14 }); }
+  charge: {
+    S: charge, dur: [99, 99], say: ['Low battery. Brb.', 'Plugging in. Do not disturb.', 'Recharging my circuits.'],
+    spot: () => W(charge, 0, .05, .12), yaw: () => charge.g.rotation.y,
+    start(keepMs) { this.D = keepMs ? clamp(keepMs / 1000, 8, 19) : rnd(14, 19); this.said = false; if (charge.level > .9) charge.level = rnd(.15, .35); },
+    stop() { charge.cs = 'rest'; charge.batt.visible = false; },
+    pose(t, P, dt) {
+      const D = this.D, hook = charge.g.localToWorld(charge.hook.clone()), sock = bot.body.localToWorld(bot.socket.clone());
+      P.armK = 9; P.look = null;
+      if (t < .9) { P.Rw = hook; P.look = hook; P.lean = -.12; }
+      else if (t < 2.2) { charge.cs = 'hand'; P.R = V(.15, .38, -.3); P.eyes = 'open'; }
+      else if (t < D - 2.6) {
+        if (charge.cs !== 'plug') { charge.cs = 'plug'; fx('spark', sock, { v: V(0, .6, -.4), g: -3, life: .35, size: .016 }); }
+        charge.level = Math.min(1, charge.level + dt * (1 - charge.level + .02) / Math.max(1, D - 4.8 - (t - 2.2)));
+        P.eyes = 'sleep'; P.mouth = 'smile'; P.bob = Math.sin(t * 1.4) * .006;
+      } else if (t < D - 1.5) { P.Rw = sock; if (t > D - 1.8) charge.cs = 'hand'; P.eyes = 'happy'; if (!this.said) { this.said = true; charge.level = 1; say('100%! Fully charged.', 2000); } }
+      else if (t < D) { charge.cs = t > D - .45 ? 'rest' : 'hand'; P.Rw = hook; P.eyes = 'happy'; }
+      else endSoon();
     },
   },
   plant: {
@@ -943,6 +1008,33 @@ for (const id in STN) STN[id].id = id;
 let wheel = null; pipe.g.traverse((o) => { if (!wheel && o.isGroup && o.children.length === 3 && o.position.y === 1.3) wheel = o; });
 function wheelSpin(a) { if (wheel) wheel.rotation.z -= a; }
 
+/* ------------------------------------------------------------------ the charging cable */
+const _cq = new THREE.Quaternion(), _lastE = V(1e9, 0, 0), _cz = V();
+function chargeTick(t, dt) {
+  const C = charge, conn = C.conn;
+  let pos, quat;
+  if (C.cs === 'plug') { pos = bot.body.localToWorld(bot.socket.clone()); bot.body.getWorldQuaternion(_cq); quat = _cq.clone(); pos.addScaledVector(_cz.set(0, 0, -1).applyQuaternion(_cq), .03); }
+  else if (C.cs === 'hand') { pos = worldPos(bot.arms.R.grip); bot.body.getWorldQuaternion(_cq); quat = _cq.clone(); }
+  else { pos = C.g.localToWorld(C.hook.clone()).add(V(0, .03, 0)); C.g.getWorldQuaternion(_cq); quat = _cq.clone(); }
+  const k = C.cs === 'rest' ? damp(10, dt) : 1;
+  conn.position.lerp(pos, k); conn.quaternion.slerp(quat, k);
+  // plugged in: the connector's face points into his back (body +z), the cable leaves backwards
+  const back = V(0, 0, -1).applyQuaternion(conn.quaternion), E = conn.position.clone().addScaledVector(back, .08);
+  if (E.distanceTo(_lastE) > .002) {
+    _lastE.copy(E);
+    const p0 = C.g.localToWorld(C.plugBack.clone()), p1 = C.g.localToWorld(V0(0, .5, -.44)), p2 = C.g.localToWorld(V0(.06, .035, -.4));
+    const p4 = E.clone().addScaledVector(back, .14); p4.y = Math.max(.035, p4.y - .1);
+    const p3 = p2.clone().lerp(V(p4.x, .035, p4.z), .6);
+    C.cable.geometry.dispose();
+    C.cable.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p0, p1, p2, p3, p4, E], false, 'centripetal'), 64, .014, 8);
+  }
+  const on = C.cs === 'plug';
+  C.cableMat.emissiveIntensity = on ? .25 + .25 * Math.sin(t * 5) : 0;
+  bot.chest.forEach((b, i) => (b.material.emissiveIntensity = on ? .35 + 1.4 * Math.max(0, Math.sin(t * 4 - i * 1.1)) : .35));
+  C.dispTex.userData.set(C.level, on);
+  C.batt.visible = on; if (on) { C.batt.material.map.userData.set(C.level, true); C.batt.position.copy(BOT.pos).add(V(0, 1.85 + Math.sin(t * 2) * .03, 0)); }
+}
+
 /* ------------------------------------------------------------------ scheduling */
 let mode = 'work', cur = null, lastAct = null, curStart = 0, curEnd = 0, fly = null, clk = null, resume = null;
 function endSoon() { curEnd = Math.min(curEnd, performance.now() + 300); }
@@ -962,7 +1054,7 @@ function goTo(S, pnow, keepMs) {
 function arrive(S, pnow, keepMs) {
   mode = 'work'; curStart = pnow;
   curEnd = pnow + (keepMs != null ? Math.max(keepMs, 3500) : rnd(S.dur[0], S.dur[1]) * 1000);
-  if (S.start) S.start();
+  if (S.start) S.start(keepMs);
   if (keepMs == null && Math.random() < .55) say(pick(S.say));
 }
 
@@ -997,9 +1089,9 @@ function clockPose(a, now, P) {
   const g = grabSpot(a.m);
   if (now < clk.B) {
     BOT.pos.lerp(g.root, .5); BOT.yawWant = g.yaw;
-    P.Lw = g.T; P.Rw = g.T; P.jets = true; P.mouth = 'o'; P.armK = 22; P.look = g.T;
+    P.Lw = g.T; P.Rw = g.T; P.jets = true; P.mouth = 'o'; P.eyes = 'round'; P.armK = 22; P.look = g.T;
     P.roll = clamp(g.tan.x, -1, 1) * (a.sec > PULL0 ? .14 : .05); P.lean = a.sec > PULL0 ? .08 : 0;
-    if (a.sec >= PULL0) { P.bob = Math.sin(now / 55) * .008; P.eyes = a.sec > 59 ? 'happy' : 'open'; }
+    if (a.sec >= PULL0) { P.bob = Math.sin(now / 55) * .008; P.eyes = a.sec > 59 ? 'happy' : 'round'; }
   } else {
     if (clk.phase !== 'watch') {
       clk.phase = 'watch';
@@ -1015,15 +1107,15 @@ function clockPose(a, now, P) {
 const _yawQ = new THREE.Quaternion(), _hq = new THREE.Quaternion(), Y = V(0, 1, 0), X = V(1, 0, 0);
 function applyPose(P, dt, t) {
   // body
-  BOT.sit = lerp(BOT.sit, P.sit === 'chair' ? 1 : 0, damp(6, dt)); BOT.bean = lerp(BOT.bean, P.sit === 'bean' ? 1 : 0, damp(6, dt));
+  BOT.sit = lerp(BOT.sit, P.sit === 'chair' ? 1 : 0, damp(6, dt));
   BOT.lean = lerp(BOT.lean, P.lean, damp(5, dt)); BOT.roll = lerp(BOT.roll, P.roll, damp(5, dt));
   BOT.jet = lerp(BOT.jet, P.jets ? 1 : 0, damp(8, dt));
   BOT.pos.y = Math.max(BOT.pos.y, 0); bot.root.position.copy(BOT.pos); bot.root.rotation.y = BOT.yaw;
   const hip = .3, ca = Math.cos(BOT.lean), sa = Math.sin(BOT.lean);
   bot.body.rotation.set(BOT.lean, 0, BOT.roll);
   bot.body.position.set(0, hip - (hip * ca) + P.bob + (P.jets ? Math.sin(t * 2.3) * .025 * BOT.jet : 0), -hip * sa);
-  const legX = -1.45 * BOT.sit - 1.1 * BOT.bean + BOT.jet * (.12 + Math.sin(t * 2.3) * .05) * (1 - Math.max(BOT.sit, BOT.bean));
-  bot.legs.forEach((l, i) => (l.rotation.x = legX + (BOT.bean > .5 ? (i ? .1 : -.1) : 0)));
+  const legX = -1.45 * BOT.sit + BOT.jet * (.12 + Math.sin(t * 2.3) * .05) * (1 - BOT.sit);
+  bot.legs.forEach((l) => (l.rotation.x = legX));
   bot.jets.visible = BOT.jet > .05; bot.jets.scale.setScalar(Math.max(.05, BOT.jet)); bot.jetLight.intensity = 3 * BOT.jet;
   bot.jets.children.forEach((j, i) => (j.scale.y = .85 + Math.sin(t * 40 + i * 2) * .15));
   bot.jets.rotation.x = legX;
@@ -1068,6 +1160,11 @@ function placeCamera(dt, t) {
   if (camView === 'desk') { camera.fov = 30; camera.position.set(-2.6, 2.6, 5.4); camera.lookAt(-5.0, .95, 1.2); }
   else if (camView === 'right') { camera.fov = 32; camera.position.set(2.4, 3.0, 6.6); camera.lookAt(5.4, 1.25, -1.0); }
   else if (camView === 'bot') { camera.fov = 34; camera.position.copy(BOT.pos).add(V(1.3, 1.5, 3.1)); camera.lookAt(BOT.pos.x, BOT.pos.y + .8, BOT.pos.z); }
+  else if (camView === 'front' || camView === 'back') {
+    const f = V(Math.sin(BOT.yaw), 0, Math.cos(BOT.yaw)).multiplyScalar(camView === 'front' ? 2.4 : -2.4);
+    camera.fov = 34; camera.position.copy(BOT.pos).add(f).add(V(f.z * .25, 1.15, -f.x * .25)); camera.lookAt(BOT.pos.x, BOT.pos.y + .78, BOT.pos.z);
+  }
+  else if (camView === 'charge') { camera.fov = 32; camera.position.copy(W(charge, -2.3, 1.6, .9)); camera.lookAt(W(charge, 0, .55, -.4)); }
   else if (camView === 'clock') { camera.fov = 32; camera.position.set(1.8, 3.6, 7.8); camera.lookAt(-.4, 3.2, -1.6); }
   else {
     camera.fov = portrait ? 40 : 32;
@@ -1150,6 +1247,7 @@ function tick(pnow) {
   BOT.yaw += angDiff(BOT.yaw, BOT.yawWant) * damp(mode === 'fly' ? 5 : 7, dt);
   if (pnow > blinkAt) { faceNow.blink = !faceNow.blink; blinkAt = pnow + (faceNow.blink ? 140 : rnd(2500, 5200)); applyFace(); }
   applyPose(P, dt, t);
+  chargeTick(t, dt);
   updateFX(dt);
   placeCamera(dt, t);
   composer.render();
