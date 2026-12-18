@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://xumax.pk/sitemap.xml

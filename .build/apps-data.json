@@ -1,0 +1,721 @@
+{
+ "mxp": {
+  "key": "mxp",
+  "code": "mXp",
+  "name": "MaxPerts",
+  "c": "#1e9a52",
+  "d": "#0b5530",
+  "sector": "Home services",
+  "os": "Android",
+  "desc": "MaxPerts is an Uber-style Android marketplace for Pakistan: hire nearby verified plumbers, electricians, AC technicians, carpenters, painters and labourers, agree a price, track them live with SOS, and rate. 0% commission for workers, forever. Now raising funding.",
+  "h1": "Skilled hands, <em>minutes away</em>",
+  "lead": "MaxPerts connects households in Pakistan with nearby verified plumbers, electricians, AC technicians, carpenters, painters and labourers, the way Uber connects riders with drivers. Pick a trade, agree a price, track the worker live, and rate. Workers keep 100% of what they earn.",
+  "note": "<span lang=\"ur-Latn\">“Kaam ka banda, minutes mein.”</span> Our flagship project, now raising funding.",
+  "steps": [
+   [
+    "Describe the job",
+    "Tap a trade, pick a problem tile like “AC not cooling” or record a 30-second voice note, and add photos."
+   ],
+   [
+    "Get offers",
+    "The request goes to online MaxPerts within 5 km (10 km if needed). Offers arrive with photo, rating, distance, ETA and price."
+   ],
+   [
+    "Hire and track",
+    "Hire one, watch them on a live map, and read out a 4-digit start code when they arrive."
+   ],
+   [
+    "Complete and rate",
+    "Confirm the job, pay the agreed price, and rate with stars and quick tags. One tap to hire again."
+   ]
+  ],
+  "features": [
+   [
+    "cash",
+    "0% worker commission",
+    "Workers keep 100% of the agreed price. That is the core reason good tradespeople will choose MaxPerts."
+   ],
+   [
+    "users",
+    "Choose your worker",
+    "See real profiles, ratings, distance and a price offer, instead of being assigned someone."
+   ],
+   [
+    "globe",
+    "Icon-first Urdu UI",
+    "Big icons, Urdu and English, voice prompts and voice notes for workers with limited literacy."
+   ],
+   [
+    "map",
+    "Live tracking and SOS",
+    "Location shared only during the job, a start code on arrival, and SOS on both sides."
+   ],
+   [
+    "shield",
+    "Verified and rated",
+    "CNIC scan, selfie match and admin approval, then a MaxPert Score built on quality and punctuality."
+   ],
+   [
+    "truck",
+    "Heavy trades too",
+    "Masons, labourers and construction contractors, which managed platforms mostly skip."
+   ]
+  ],
+  "who": [
+   "Families who need a plumber today",
+   "Women and elderly residents who want verified, tracked workers",
+   "Electricians, plumbers, AC technicians, carpenters, painters",
+   "Daily-wage labourers at the chowk",
+   "Housing societies, schools, hospitals and offices",
+   "Investors backing Pakistani startups"
+  ],
+  "faq": [
+   [
+    "Is MaxPerts available now?",
+    "The app is built and working. The public pilot launches on Google Play in Faisalabad after a closed beta. Message us on WhatsApp to hear the day it goes live."
+   ],
+   [
+    "How much do workers pay?",
+    "Nothing, ever. MaxPerts takes 0% commission from workers and will never charge them for placement."
+   ],
+   [
+    "How does MaxPerts make money?",
+    "A platform fee paid in-app by the hirer: free for the first 6 months in each city, then 5% capped at Rs 500, then 10%. It only switches on once 80% of requests get an offer within 10 minutes and 30% of hirers rebook within 60 days."
+   ],
+   [
+    "How are workers verified?",
+    "Each MaxPert scans their CNIC (read on the phone by OCR), takes a live selfie that is matched to the card, and is approved by our team within 24 hours. We do not claim NADRA database checks; a licensed KYC partner comes later."
+   ],
+   [
+    "What keeps hirers safe?",
+    "Verified workers, a 4-digit start code on arrival, live tracking only during the job, SOS on both sides, disputes within 7 days and a 7-day re-work guarantee on in-app jobs."
+   ],
+   [
+    "Where does it launch?",
+    "Faisalabad first, through the ABWA Knowledge Village network, with 300 verified MaxPerts live before hirer marketing starts. Lahore and Islamabad/Rawalpindi come next."
+   ],
+   [
+    "I want to invest. What next?",
+    "Message us on WhatsApp or email cto@xumax.site. We will send the business plan, including the financial model, and set up a call with the founder."
+   ]
+  ],
+  "badges": [
+   [
+    "flag",
+    "Flagship"
+   ],
+   [
+    "",
+    "Coming to Android"
+   ]
+  ],
+  "howTitle": "Booking a MaxPert takes a minute",
+  "featTitle": "What makes MaxPerts different"
+ },
+ "mcm": {
+  "key": "mcm",
+  "code": "mCm",
+  "name": "MaxCampusManager",
+  "c": "#4cc3ff",
+  "d": "#1784c7",
+  "sector": "Education",
+  "os": "Web, Android, iOS",
+  "desc": "MaxCampusManager is campus management for colleges and universities: student records, classes and sections, daily attendance with 75% alerts, staff and HR, across many campuses in one system.",
+  "h1": "Every campus, every class, <em>one register</em>",
+  "lead": "Campus management for colleges and universities: student records, classes and daily attendance in one place, with an alert before any student falls below the attendance rule.",
+  "note": "Being built with a medical college, nursing college and university in Faisalabad.",
+  "steps": [
+   [
+    "Set up campuses",
+    "Each college keeps its own data, while management sees every campus together."
+   ],
+   [
+    "Add classes",
+    "Students, batches and sections, built around how your programmes are organised."
+   ],
+   [
+    "Take attendance",
+    "Teachers mark the class on a phone. Group attendance works for clinical rotations too."
+   ],
+   [
+    "Act early",
+    "Students heading below 75% are flagged before it becomes a problem."
+   ]
+  ],
+  "features": [
+   [
+    "users",
+    "Multi-campus",
+    "Separate data for each college, one combined view for management."
+   ],
+   [
+    "list",
+    "Daily attendance",
+    "Mark a class in seconds, with live percentages for every student."
+   ],
+   [
+    "bell",
+    "75% alerts",
+    "Warnings for the minimum attendance that regulators such as PM&DC and HEC require."
+   ],
+   [
+    "clock",
+    "Clinical rotations",
+    "Group attendance for hospital rotations, not just classrooms."
+   ],
+   [
+    "chart",
+    "Reports",
+    "Class, section and campus reports without building a spreadsheet."
+   ],
+   [
+    "lock",
+    "Roles",
+    "Admin, faculty and student access, plus staff registration, attendance and approvals."
+   ]
+  ],
+  "who": [
+   "Medical colleges",
+   "Nursing and paramedical colleges",
+   "Universities",
+   "Schools with many branches",
+   "Principals and registrars"
+  ],
+  "faq": [
+   [
+    "Is it ready to use?",
+    "MaxCampusManager is in development with partner colleges. Message us to see it on your own classes."
+   ],
+   [
+    "Can each campus keep its data separate?",
+    "Yes. Every college sees only its own students and staff; management can see all of them together."
+   ],
+   [
+    "Does it work on phones?",
+    "Yes. Attendance is designed to be taken on a teacher’s phone."
+   ],
+   [
+    "Can it be customised?",
+    "Yes. Like every xuMax app, it is shaped around how your institution already works."
+   ]
+  ],
+  "badges": [
+   [
+    "",
+    "In development"
+   ]
+  ],
+  "howTitle": "Attendance that takes a minute, not a period",
+  "featTitle": "What it handles"
+ },
+ "mhm": {
+  "key": "mhm",
+  "code": "mHm",
+  "name": "MaxHospitalManager",
+  "c": "#d42a3c",
+  "d": "#85101f",
+  "sector": "Healthcare",
+  "os": "Web",
+  "desc": "MaxHospitalManager is hospital management built around how hospital teams already work: patient registration, OPD, admissions and discharge, live bed occupancy, OT scheduling, pharmacy stock and automatic reports.",
+  "h1": "The whole hospital, <em>on one live screen</em>",
+  "lead": "The Max family’s hospital management app: patient registration, OPD and wards, live bed occupancy, theatre schedules and daily reports, built around how hospital teams already work.",
+  "note": "Built from real hospital operations in Faisalabad.",
+  "steps": [
+   [
+    "Register",
+    "Reception registers the patient once and assigns the doctor’s room."
+   ],
+   [
+    "Treat",
+    "OPD and IPD notes, admissions and transfers follow the patient."
+   ],
+   [
+    "Track beds",
+    "Every ward, room and bed shows live: occupied, free or being cleaned."
+   ],
+   [
+    "Report",
+    "Daily, weekly and monthly OPD, IPD, occupancy and stock reports arrive by themselves."
+   ]
+  ],
+  "features": [
+   [
+    "users",
+    "OPD and IPD",
+    "Registration, doctor room allocation, admissions and discharge."
+   ],
+   [
+    "bed",
+    "Live bed board",
+    "Ward, room and bed occupancy at a glance for every floor."
+   ],
+   [
+    "clock",
+    "Theatre schedule",
+    "OT bookings with equipment and consumables tracked."
+   ],
+   [
+    "list",
+    "Pharmacy and stores",
+    "Stock levels and reports so nothing runs out unnoticed."
+   ],
+   [
+    "chart",
+    "Management reports",
+    "Automatic OPD, IPD, occupancy and inventory reports."
+   ],
+   [
+    "chat",
+    "WhatsApp and SMS",
+    "Messages to patients and staff where it helps."
+   ]
+  ],
+  "who": [
+   "Private hospitals",
+   "Teaching hospitals",
+   "Clinics with wards",
+   "Medical superintendents",
+   "Hospital administrators"
+  ],
+  "faq": [
+   [
+    "Is it ready to use?",
+    "MaxHospitalManager is in development. Message us and we will walk you through it with your own departments."
+   ],
+   [
+    "Does it connect to other Max apps?",
+    "Yes. MaxVehicleManager handles staff pick and drop, and MaxWorkManager handles maintenance complaints."
+   ],
+   [
+    "Can it match our forms?",
+    "Yes. Every xuMax app is shaped around how your hospital already works."
+   ]
+  ],
+  "badges": [
+   [
+    "",
+    "In development"
+   ]
+  ],
+  "howTitle": "From the front desk to the ward",
+  "featTitle": "What it covers"
+ },
+ "mvm": {
+  "key": "mvm",
+  "code": "mVm",
+  "name": "MaxVehicleManager",
+  "c": "#62e3b1",
+  "d": "#13926a",
+  "sector": "Fleet & transport",
+  "os": "Web, Android",
+  "desc": "MaxVehicleManager runs a company’s vehicles and staff pick and drop, logging where and when every person is picked up and dropped off. Plugs into MaxHospitalManager or MaxCampusManager.",
+  "h1": "Know where <em>every van and every passenger</em> is",
+  "lead": "Run your company vehicles and staff pick and drop, with a log of where and when every person was picked up and dropped off.",
+  "note": "Plugs into MaxHospitalManager or MaxCampusManager.",
+  "steps": [
+   [
+    "Set routes",
+    "Add vehicles, drivers, routes and the staff on each one."
+   ],
+   [
+    "Drive",
+    "The driver taps each stop as passengers get on or off."
+   ],
+   [
+    "Log",
+    "Every pickup and drop-off is saved with time and place."
+   ],
+   [
+    "Review",
+    "Managers see who travelled, when, and in which vehicle."
+   ]
+  ],
+  "features": [
+   [
+    "truck",
+    "Vehicles and drivers",
+    "Every vehicle, driver and route in one list."
+   ],
+   [
+    "users",
+    "Staff pick and drop",
+    "Who rides which route, and who was picked up today."
+   ],
+   [
+    "clock",
+    "Time-stamped log",
+    "Where and when each person was picked up and dropped off."
+   ],
+   [
+    "map",
+    "Route view",
+    "Stops in order, so drivers and managers see the same plan."
+   ],
+   [
+    "link",
+    "Connects",
+    "Plugs into MaxHospitalManager and MaxCampusManager staff lists."
+   ],
+   [
+    "chart",
+    "Reports",
+    "Trips, passengers and vehicle use at a glance."
+   ]
+  ],
+  "who": [
+   "Hospitals with night shifts",
+   "Colleges and universities",
+   "Factories",
+   "Schools",
+   "Transport managers"
+  ],
+  "faq": [
+   [
+    "Is it ready?",
+    "Yes, MaxVehicleManager is built. Message us to set it up for your routes."
+   ],
+   [
+    "Do drivers need training?",
+    "No. Drivers tap a stop when people get on or off; that is the whole job."
+   ],
+   [
+    "Can it use our staff list?",
+    "Yes, from MaxHospitalManager, MaxCampusManager or your own list."
+   ]
+  ],
+  "badges": [
+   [
+    "",
+    "Built"
+   ]
+  ],
+  "howTitle": "Routes in, a clean log out",
+  "featTitle": "What it does"
+ },
+ "mft": {
+  "key": "mft",
+  "code": "mFt",
+  "name": "MaxFamilyTree",
+  "c": "#ffc94f",
+  "d": "#d98a12",
+  "sector": "Family & heritage",
+  "os": "Web: phone, tablet and computer",
+  "desc": "Keep your family off Facebook, Instagram and Snapchat. A private family tree on encrypted servers, no ads, no strangers, with relations in Urdu and English.",
+  "h1": "Your family is not <em>content</em> for social media",
+  "lead": "Build your family tree on a canvas you can pan and zoom, add a photo for every person, and let MaxFamilyTree work out who is Dada, Nani, Chacha or Khala. In English or Urdu, and private to your own account.",
+  "note": "Live now at <a href=\"https://mft.xumax.site/\">mft.xumax.site</a>. All you need is a Google account.",
+  "steps": [
+   [
+    "Sign in with Google",
+    "Your Google account opens your own private space. The trees you make belong only to that account."
+   ],
+   [
+    "Add yourself and your parents",
+    "Create your own card first, then connect your father and mother to anchor the tree."
+   ],
+   [
+    "Add relatives and photos",
+    "Grandparents, siblings, spouses and children across generations, each with one clear photo."
+   ],
+   [
+    "Find, filter and print",
+    "Search by name, narrow by generation, city or gender, switch to a list, or print the shajra for the elders."
+   ]
+  ],
+  "features": [
+   [
+    "tree",
+    "A canvas with a minimap",
+    "Pan across wide branches, zoom in for detail or out to see every generation, drag cards where they make sense, and keep your bearings with the corner map."
+   ],
+   [
+    "lock",
+    "Private to your account",
+    "Every Google account gets its own separate trees, people and relationships. Nothing is public, and nobody else can view or change them."
+   ],
+   [
+    "users",
+    "Relations worked out",
+    "Link parents, spouses and children once. Each card counts direct relatives and sums up siblings, uncles, aunts, nieces, nephews and cousins."
+   ],
+   [
+    "globe",
+    "English and اردو",
+    "Use the app in English or Urdu. Write names in either or both; Urdu is shown in proper Nastaliq."
+   ],
+   [
+    "star",
+    "A photo for everyone",
+    "One portrait per person, JPG, PNG or WEBP under 1 MB, added from their card and replaced or removed any time."
+   ],
+   [
+    "list",
+    "Search, filters and a list",
+    "Jump to anyone by name, filter by generation, city or gender, or switch from the canvas to a tidy directory."
+   ],
+   [
+    "print",
+    "Print your shajra",
+    "Print straight from the toolbar, so elders at home can read the tree on paper."
+   ],
+   [
+    "phone",
+    "Phone, tablet or computer",
+    "Open it in any modern browser. The layout adapts to the screen in your hand."
+   ],
+   [
+    "link",
+    "Nothing to install",
+    "It lives at mft.xumax.site. Bookmark it or add it to your home screen."
+   ]
+  ],
+  "who": [
+   "Families keeping a shajra",
+   "Elders who know the old names",
+   "Children and grandchildren learning the family story",
+   "Relatives spread across cities and countries",
+   "Anyone planning a wedding or a family reunion"
+  ],
+  "faq": [
+   [
+    "Who can see my tree?",
+    "Only you, when you are signed in to your own account. Every tree is private to the Google account that created it, and nothing is ever posted publicly.",
+    "shield"
+   ],
+   [
+    "Are there ads? Is our data sold?",
+    "No. MaxFamilyTree has no ads, and your family’s data is not sold or used for advertising.",
+    "noads"
+   ],
+   [
+    "Where is our family data kept?",
+    "On Google Cloud servers, encrypted in transit and at rest. Only the account that created a tree can open it.",
+    "cloud"
+   ],
+   [
+    "Is there an algorithm or bot deciding who sees our family?",
+    "No. There is no feed, and nothing is shown to anyone outside your account. The tree is kept by the person who builds it, usually the head of the family.",
+    "crown"
+   ],
+   [
+    "Will it teach my children the relations?",
+    "Yes. Link parents, spouses and children once, and MaxFamilyTree works out each relation and names it in Urdu and English: Dada, Nani, Chacha, Khala and the rest.",
+    "cap"
+   ],
+   [
+    "Can I write names in Urdu?",
+    "Yes. You can write names in Urdu, English, or both, and Urdu text is displayed in Nastaliq with clean spacing on your cards.",
+    "lang"
+   ],
+   [
+    "Can my relatives see my tree?",
+    "Not yet. Right now your tree is strictly private to your own account. Connected families is coming soon, so relatives can link their trees with yours.",
+    "users"
+   ],
+   [
+    "Where do I open it?",
+    "At mft.xumax.site, in any modern browser on a phone, tablet or computer. There is nothing to install.",
+    "phone"
+   ],
+   [
+    "What do I need to start?",
+    "Just a Google account. Sign in, add yourself and your parents, and build out the rest at your own pace.",
+    "usercheck"
+   ],
+   [
+    "Can I print it?",
+    "Yes. Print your shajra straight from the toolbar, so elders can read it on paper without a screen.",
+    "print"
+   ],
+   [
+    "Can xuMax build something like this for us?",
+    "Yes. MaxFamilyTree is one of the Max apps xuMax builds. If your clan, community or organisation needs a private family or member register, message us.",
+    "sparkle"
+   ]
+  ],
+  "badges": [
+   [
+    "live",
+    "Live"
+   ]
+  ],
+  "howTitle": "Start with yourself. Add your parents. <em>The rest follows.</em>",
+  "featTitle": "What you can do today"
+ },
+ "mom": {
+  "key": "mom",
+  "code": "mOm",
+  "name": "MaxOrderManager",
+  "c": "#ff5fc8",
+  "d": "#b8238f",
+  "sector": "Social selling",
+  "os": "Web, Android",
+  "desc": "MaxOrderManager is online order tracking and delivery management for small businesses that sell on social media and WhatsApp groups, with a built-in payment gateway so customers pay online.",
+  "h1": "Sell on WhatsApp. <em>Run it like a real shop.</em>",
+  "lead": "Online order tracking and delivery management for small businesses that sell on social media and WhatsApp groups, with a built-in payment gateway so customers pay online.",
+  "note": "No more lost orders in chat threads.",
+  "steps": [
+   [
+    "Order comes in",
+    "From WhatsApp, Instagram or Facebook, logged in one place."
+   ],
+   [
+    "Customer pays",
+    "Send a secure payment link; the order turns paid by itself."
+   ],
+   [
+    "Pack and send",
+    "Mark it packed and hand it to delivery."
+   ],
+   [
+    "Delivered",
+    "The customer sees each step, and you see every order’s status."
+   ]
+  ],
+  "features": [
+   [
+    "chat",
+    "Every channel",
+    "WhatsApp groups, Instagram and Facebook orders in one list."
+   ],
+   [
+    "card",
+    "Payment gateway",
+    "Secure payment links so customers pay online."
+   ],
+   [
+    "truck",
+    "Delivery tracking",
+    "Order, paid, packed, on the way, delivered."
+   ],
+   [
+    "bell",
+    "Customer updates",
+    "Customers know where their order is without asking."
+   ],
+   [
+    "chart",
+    "Sales at a glance",
+    "Today’s orders, payments and deliveries."
+   ],
+   [
+    "list",
+    "No lost orders",
+    "Every order has a number and a status."
+   ]
+  ],
+  "who": [
+   "Clothing and lawn sellers",
+   "Home bakers and cooks",
+   "Handmade and craft shops",
+   "Resellers in WhatsApp groups",
+   "Instagram boutiques"
+  ],
+  "faq": [
+   [
+    "Is it ready?",
+    "Yes, MaxOrderManager is built. Message us to set it up for your shop."
+   ],
+   [
+    "Do customers need an app?",
+    "No. They order where they already are and pay through a link."
+   ],
+   [
+    "Which channels work?",
+    "WhatsApp, Instagram and Facebook orders all land in the same list."
+   ]
+  ],
+  "badges": [
+   [
+    "",
+    "Built"
+   ]
+  ],
+  "howTitle": "From “DM for price” to delivered",
+  "featTitle": "Everything a social seller needs"
+ },
+ "mam": {
+  "key": "mam",
+  "code": "mAm",
+  "name": "MaxAppointmentManager",
+  "c": "#2bb3a0",
+  "d": "#0c6e62",
+  "sector": "Clinics & doctors",
+  "os": "Web, Android",
+  "desc": "MaxAppointmentManager is an easy appointment system for doctors to keep track of their schedule and their patients: see the whole day at a glance, book free slots and call the next patient in.",
+  "h1": "The doctor will see you now. <em>Actually now.</em>",
+  "lead": "An easy appointment system for doctors to keep track of their schedule and their patients: see the whole day at a glance, book free slots and call the next patient in.",
+  "note": "Made for busy clinics and their front desks.",
+  "steps": [
+   [
+    "See the day",
+    "Every slot of the day, booked or free, on one screen."
+   ],
+   [
+    "Book",
+    "The front desk fills a free slot in a tap."
+   ],
+   [
+    "Call in",
+    "The doctor calls the next patient and the list moves on."
+   ]
+  ],
+  "features": [
+   [
+    "clock",
+    "Day at a glance",
+    "Booked, free and seen slots, all on one screen."
+   ],
+   [
+    "users",
+    "Patient list",
+    "Who is coming, who has been seen, who is next."
+   ],
+   [
+    "bell",
+    "Call next",
+    "One tap calls the next patient in."
+   ],
+   [
+    "list",
+    "Easy booking",
+    "Fill a free slot in seconds."
+   ],
+   [
+    "phone",
+    "On any screen",
+    "Front desk computer or the doctor’s phone."
+   ],
+   [
+    "chart",
+    "History",
+    "Keep track of each patient’s visits."
+   ]
+  ],
+  "who": [
+   "Private clinics",
+   "Specialist doctors",
+   "Dentists",
+   "Front-desk staff",
+   "Hospital OPDs"
+  ],
+  "faq": [
+   [
+    "Is it ready?",
+    "Yes, MaxAppointmentManager is built. Message us to set it up for your clinic."
+   ],
+   [
+    "Can more than one doctor use it?",
+    "Yes. Tell us how your clinic works and we will set it up around it."
+   ]
+  ],
+  "badges": [
+   [
+    "",
+    "Built"
+   ]
+  ],
+  "howTitle": "A calmer waiting room in three steps",
+  "featTitle": "What it does"
+ }
+}
