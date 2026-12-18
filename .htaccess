@@ -1,5 +1,7 @@
 # Keep the tooling and git folders away from visitors (.well-known stays open for SSL certificates)
 RedirectMatch 404 "^/\.(?!well-known/)"
+# the two core apps have their own landing pages
+RedirectMatch 301 "^/products/(mcm|mhm)/?(index\.html)?$" "/$1/"
 ErrorDocument 404 /404.html
 AddType text/javascript .js
 <IfModule mod_deflate.c>

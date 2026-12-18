@@ -1,7 +1,9 @@
-// The hero model: a board with a campus or a hospital on it and three sockets MaxBot plugs modules into.
+// The hero model of each core app: its building on a board (campus by day, hospital at night) and three sockets MaxBot plugs modules into.
 import { RoomEnvironment } from './RoomEnvironment.js';
-import { THREE, TAU, std, phys, V0, add, grp, box, cyl, sph, cap, tor, canvasTex, rr, COL, M, faceTex, buildFaces, buildBot } from './kit.js';
+import { THREE, TAU, std, phys, V0, add, grp, box, cyl, sph, cap, tor, canvasTex, rr, M } from './kit.js';
+import { loadView, drawBot, idle } from './bot.js';
 
+let NIGHT = false;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k;
 const outCubic = (k) => 1 - Math.pow(1 - k, 3), inOut = (k) => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 const outBack = (k) => 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
@@ -30,11 +32,12 @@ function facade(w, h, cols, rows, o = {}) {
     }
     if (o.band) { g.fillStyle = o.band; g.fillRect(0, H0 - 10, W0, 10); }
   });
-  t.userData.flip = () => { const i = Math.random() * lit.length | 0; lit[i] = !lit[i]; t.userData.draw(t.userData.g, t.image.width, t.image.height); t.needsUpdate = true; };
+  if (o.lit) t.userData.em = canvasTex(Math.round(w * 200), Math.round(h * 200), (g, W0, H0) => { g.fillStyle = '#000'; g.fillRect(0, 0, W0, H0); const cw = W0 / cols, ch = H0 / rows; lit.forEach((on, i) => { if (on) { g.fillStyle = '#ffc53d'; rr(g, i % cols * cw + cw * .2, (i / cols | 0) * ch + ch * .22, cw * .6, ch * .56, 5); g.fill(); } }); });
+  t.userData.flip = () => { const i = Math.random() * lit.length | 0; lit[i] = !lit[i]; t.userData.draw(t.userData.g, t.image.width, t.image.height); t.needsUpdate = true; const e = t.userData.em; if (e) { e.userData.draw(e.userData.g, e.image.width, e.image.height); e.needsUpdate = true; } };
   return t;
 }
 function block(g, w, h, d, tex, o = {}) { // a building block with window textures on its four sides
-  const side = std({ map: tex, roughness: .6 }), cap0 = o.top || W.stone;
+  const side = std({ map: tex, roughness: .6, ...(NIGHT && tex.userData.em ? { emissive: 0xffffff, emissiveMap: tex.userData.em, emissiveIntensity: .95 } : {}) }), cap0 = o.top || W.stone;
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, cap0, cap0, side, side]);
   m.position.set(o.x || 0, (o.y || 0) + h / 2, o.z || 0); m.castShadow = m.receiveShadow = true; g.add(m);
   add(g, box(w + .08, .07, d + .08, .02), o.roof || W.white, { x: o.x || 0, y: (o.y || 0) + h + .02, z: o.z || 0 });
@@ -184,83 +187,79 @@ function moving(g) { // whatever the tile's own animation moves stays separate
 }
 
 /* ---------------------------------------------------------------- the world */
-export async function createWorld(canvas, { reduced = false, onPins, onSettle, still = false } = {}) {
-  const coarse = matchMedia('(pointer: coarse)').matches;
+export async function createWorld(canvas, { core = 'campus', solo = false, reduced = false, onPins, onSettle, still = false } = {}) {
+  NIGHT = core === 'hospital'; const coarse = matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: still });
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer);
-  scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .42; pm.dispose();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xb0a6ff, .72));
-  const key = new THREE.DirectionalLight(0xfff3ea, 1.75); key.position.set(3, 11, 7); key.castShadow = true; key.shadow.mapSize.setScalar(coarse ? 1024 : 2048);
+  scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = NIGHT ? .3 : .42; pm.dispose();
+  scene.add(NIGHT ? new THREE.HemisphereLight(0xb9b8ff, 0x4a3fd0, .95) : new THREE.HemisphereLight(0xffffff, 0xb0a6ff, .72));
+  const key = NIGHT ? new THREE.DirectionalLight(0xc9c6ff, 1.15) : new THREE.DirectionalLight(0xfff3ea, 1.75); key.position.set(3, 11, 7); key.castShadow = true; key.shadow.mapSize.setScalar(coarse ? 1024 : 2048);
   Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 }); key.shadow.bias = -.0005; key.shadow.normalBias = .03; key.shadow.radius = 5; scene.add(key);
-  const fill = new THREE.DirectionalLight(0x8f7bff, .7); fill.position.set(-8, 5, -3); scene.add(fill);
+  const fill = new THREE.DirectionalLight(NIGHT ? 0xff9a78 : 0x8f7bff, .7); fill.position.set(-8, 5, -3); scene.add(fill);
   const camera = new THREE.PerspectiveCamera(24, 1, 1, 80);
 
   const world = grp(scene);
-  add(scene, new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ color: 0x2a1f8f, opacity: .2 }), { y: -1.02, rx: -Math.PI / 2, cast: false });
-  // the board: four sockets, gold pins, glowing channels
-  const P = 1.86, SLOT = { core: V0(-P, 0, -P), mrm: V0(P, 0, -P), mvm: V0(-P, 0, P), mwm: V0(P, 0, P) };
-  add(world, box(7.9, .62, 7.9, .3, 5), W.board, { y: -.69 }); add(world, box(8.02, .12, 8.02, .05), W.rimL, { y: -.95, recv: false });
+  add(scene, new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ color: NIGHT ? 0x030220 : 0x2a1f8f, opacity: NIGHT ? .55 : .2 }), { y: -1.02, rx: -Math.PI / 2, cast: false });
+  // the board: one big socket for the core app, three smaller ones for modules, gold pins
+  const KC = 1.36, KM = .7, SLOT = { core: V0(-1.28, .1, -1.28), mrm: V0(2.42, -.1, -1.28), mvm: V0(-1.28, -.1, 2.42), mwm: V0(2.42, -.1, 2.42) };
+  if (!solo) { add(world, box(7.9, .62, 7.9, .3, 5), NIGHT ? phys({ color: 0x2a2296, roughness: .35, clearcoat: .8 }) : W.board, { y: -.69 }); add(world, box(8.02, .12, 8.02, .05), W.rimL, { y: -.95, recv: false }); }
   const ghost = {};
   for (const k in SLOT) {
-    const s = grp(world, SLOT[k].x, -.37, SLOT[k].z);
-    add(s, box(T - .04, .03, T - .04, .014), std({ color: 0x15125c, roughness: .6 }), { cast: false });
-    for (const x of [-.16, .16]) { add(s, tor(.075, .02, TAU, 28), M.gold, { x, y: .02, rx: Math.PI / 2, cast: false }); add(s, cyl(.055, .055, .02, 20), M.black, { x, y: .012, cast: false }); }
+    if (solo) break; const s = grp(world, SLOT[k].x, -.37, SLOT[k].z), q = k === 'core' ? KC : KM; s.scale.set(q, 1, q);
+    add(s, box(T - .04, .03, T - .04, .014), std({ color: NIGHT ? 0x1a1570 : 0x15125c, roughness: .6 }), { cast: false });
+    for (const x of [-.2, .2]) { add(s, tor(.1, .026, TAU, 28), M.gold, { x, y: .02, rx: Math.PI / 2, cast: false }); add(s, cyl(.075, .075, .02, 20), M.black, { x, y: .012, cast: false }); }
     if (k !== 'core') {
-      const t = canvasTex(512, 512, (q) => { q.clearRect(0, 0, 512, 512); q.strokeStyle = '#' + C[k].toString(16).padStart(6, '0'); q.lineWidth = 9; q.setLineDash([34, 24]); q.lineCap = 'round'; rr(q, 22, 22, 468, 468, 52); q.stroke(); });
+      const t = canvasTex(512, 512, (q) => { q.clearRect(0, 0, 512, 512); q.strokeStyle = '#' + C[k].toString(16).padStart(6, '0'); q.lineWidth = 12; q.setLineDash([36, 28]); q.lineCap = 'round'; rr(q, 24, 24, 464, 464, 56); q.stroke(); });
       ghost[k] = add(s, new THREE.PlaneGeometry(T - .1, T - .1), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }), { y: .024, rx: -Math.PI / 2, cast: false });
     }
   }
   const pulseMat = new THREE.MeshBasicMaterial({ color: 0xffc53d }), pulses = [];
-  const route = { mvm: [V0(-P, 0, .55), V0(-P, 0, -.3)], mrm: [V0(.55, 0, -P), V0(-.3, 0, -P)], mwm: [V0(.5, 0, .5), V0(-.3, 0, -.3)] };
+  const route = { mvm: [V0(-1.28, 0, 1.62), V0(-1.28, 0, .7)], mrm: [V0(1.62, 0, -1.28), V0(.7, 0, -1.28)], mwm: [V0(1.5, 0, 1.5), V0(.75, 0, .75)] };
   const links = {};
-  for (const k in route) { const g = links[k] = grp(world); const [a, b] = route[k]; const d = b.clone().sub(a); const br = add(g, box(d.length(), .07, .16, .03), M.gold, { x: (a.x + b.x) / 2, y: .06, z: (a.z + b.z) / 2, ry: -Math.atan2(d.z, d.x) }); br.castShadow = false; for (let i = 0; i < 2; i++) { const s = add(g, sph(.055, 12, 8), pulseMat, { cast: false }); pulses.push({ s, a, b, o: i / 2, g }); } g.visible = false; }
+  for (const k in route) { const g = links[k] = grp(world); const [a, b] = route[k]; const d = b.clone().sub(a); const br = add(g, box(d.length(), .07, .16, .03), M.gold, { x: (a.x + b.x) / 2, y: .1, z: (a.z + b.z) / 2, ry: -Math.atan2(d.z, d.x) }); br.castShadow = false; for (let i = 0; i < 2; i++) { const s = add(g, sph(.055, 12, 8), pulseMat, { cast: false }); pulses.push({ s, a, b, o: i / 2, g }); } g.visible = false; }
 
-  const cores = { campus: campus(), hospital: hospital() };
-  for (const k in cores) { cores[k].position.copy(SLOT.core); world.add(cores[k]); cores[k].visible = false; }
-  const mods = { mvm: vehicles(), mwm: works(), mrm: residence() };
-  for (const g of [...Object.values(cores), ...Object.values(mods)]) bake(g, moving(g));
-  for (const k in mods) { mods[k].position.copy(SLOT[k]); world.add(mods[k]); mods[k].visible = false; }
+  const main = NIGHT ? hospital() : campus(), mods = solo ? {} : { mvm: vehicles(), mwm: works(), mrm: residence() };
+  for (const g of [main, ...Object.values(mods)]) bake(g, moving(g));
+  main.position.copy(SLOT.core); main.scale.setScalar(KC); world.add(main); if (solo) { main.position.set(0, 0, 0); main.scale.setScalar(1); }
+  for (const k in mods) { mods[k].position.copy(SLOT[k]); mods[k].scale.setScalar(KM); world.add(mods[k]); mods[k].visible = false; }
 
-  await buildFaces(); const bot = buildBot(); bot.root.scale.setScalar(1.18); bot.body.remove(bot.jetLight); bake(bot.root, new Set([bot.body, bot.head, bot.ant, ...bot.legs, ...bot.jets.children, ...Object.values(bot.arms).flatMap((a) => [a.sh, a.upper, a.elbow, a.hand])])); scene.add(bot.root);
-  const DOWN = V0(0, -1, 0), qa = new THREE.Quaternion(), va = V0(), vb = V0(), vc = V0(), vn = V0();
-  const L1 = .19, L2 = .22;
-  function ik(side, T0) { const A = bot.arms[side], S = A.sh.position, sx = side === 'L' ? -1 : 1; va.subVectors(T0, S); let d = va.length(); if (d < 1e-4) return; va.divideScalar(d); d = clamp(d, .08, L1 + L2 - .003); const an = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1)); vb.set(sx * .55, -1, -.75); vn.crossVectors(va, vb).normalize(); vc.copy(va).applyAxisAngle(vn, an); A.upper.quaternion.setFromUnitVectors(DOWN, vc); vb.copy(S).addScaledVector(vc, L1); va.copy(T0).sub(vb).normalize().applyQuaternion(qa.copy(A.upper.quaternion).invert()); A.elbow.quaternion.setFromUnitVectors(DOWN, va); }
-  const REST = { L: V0(-.37, .24, .1), R: V0(.37, .24, .1) }, HOLD = { L: V0(-.3, .22, .26), R: V0(.3, .22, .26) }, WAVE = V0(.5, .86, .14), arm = { L: REST.L.clone(), R: REST.R.clone() };
+  // MaxBot: his own artwork on a card that always faces the camera, so he never stops looking like himself
+  const VIEWS = solo ? {} : { front: await loadView('front'), quarter: await loadView('quarter') };
+  const BH = 2.7, U = BH / 1075, CW = 900, CH = 1250, cardC = document.createElement('canvas'), cg = cardC.getContext('2d'), cardT = new THREE.CanvasTexture(cardC);
+  cardT.colorSpace = THREE.SRGBColorSpace; cardT.generateMipmaps = false; cardT.minFilter = THREE.LinearFilter;
+  const card = new THREE.Mesh(new THREE.PlaneGeometry(CW * U, CH * U).translate(0, (CH / 2 - 125) * U, 0), new THREE.MeshBasicMaterial({ map: cardT, transparent: true, depthWrite: false })); card.renderOrder = 5; card.visible = !solo; scene.add(card);
+  const glowT = canvasTex(128, 128, (q) => { const r = q.createRadialGradient(64, 64, 2, 64, 64, 62); r.addColorStop(0, 'rgba(20,12,90,.55)'); r.addColorStop(1, 'rgba(20,12,90,0)'); q.clearRect(0, 0, 128, 128); q.fillStyle = r; q.fillRect(0, 0, 128, 128); });
+  const blob = add(scene, new THREE.PlaneGeometry(2.1, 1.5), new THREE.MeshBasicMaterial({ map: glowT, transparent: true, depthWrite: false }), { rx: -Math.PI / 2, cast: false }); blob.renderOrder = 1; blob.visible = !solo;
+  const va = V0(), vb = V0(), vc = V0(), vn = V0();
+  function paintBot(s) { const k = cardC.height / CH; cg.setTransform(1, 0, 0, 1, 0, 0); cg.clearRect(0, 0, cardC.width, cardC.height); cg.setTransform(k, 0, 0, k, cardC.width / 2, (CH - 125) * k); drawBot(cg, VIEWS[s.view], s); cardT.needsUpdate = true; }
 
   /* state */
-  const want = { core: 'campus', mvm: false, mwm: false, mrm: false }, have = { core: null, mvm: false, mwm: false, mrm: false };
-  const home = V0(6.75, .2, .95), B = { pos: V0(8.5, 4, 5), yaw: .8, vel: V0(), face: 'open:smile', happy: 0, wave: 0, hold: 0 };
-  let job = null, coreJob = null, t = 0, az = .785, azT = .785, drag = null, px = 0, py = 0, sx = 0, sy = 0, vis = true, raf = 0, last = 0, settled = false, blink = 3;
+  const want = { mvm: false, mwm: false, mrm: false }, have = { mvm: false, mwm: false, mrm: false };
+  const home = V0(6.35, -.55, 1.15), B = { pos: V0(9, 4, 5), roll: 0, view: 'front', look: [0, 0], happy: 0, wave: 0 };
+  let job = null, t = 0, az = .785, azT = .785, drag = null, px = 0, py = 0, sx = 0, sy = 0, vis = true, raf = 0, last = 0, rise = reduced || still ? 1 : 0;
   const sparks = []; const sg = sph(.05, 8, 6);
   function burst(p, c) { if (reduced) return; for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffc53d : c, transparent: true })); m.position.copy(p); world.add(m); const a = i / 12 * TAU; sparks.push({ m, v: V0(Math.cos(a) * 2.3, 1.6 + Math.random(), Math.sin(a) * 2.3), t: 0 }); } }
-  const snap = () => { for (const k in mods) { have[k] = want[k]; mods[k].visible = want[k]; mods[k].position.copy(SLOT[k]); links[k].visible = want[k]; ghost[k].visible = !want[k]; } for (const k in cores) { cores[k].visible = k === want.core; cores[k].scale.setScalar(1); } have.core = want.core; };
+  const snap = () => { for (const k in mods) { have[k] = want[k]; mods[k].visible = want[k]; mods[k].position.copy(SLOT[k]); links[k].visible = want[k]; ghost[k].visible = !want[k]; } };
 
   function nextJob() { for (const k of ['mvm', 'mwm', 'mrm']) if (want[k] !== have[k]) { job = { k, add: want[k], t: 0, from: B.pos.clone(), hit: false }; return; } }
   function step(dt) {
     t += dt;
-    // core swap: the old building drops into the board, the new one springs out of it
-    if (!coreJob && want.core !== have.core) coreJob = { t: 0, from: have.core, to: want.core };
-    if (coreJob) {
-      const j = coreJob; j.t += dt; const a = clamp(j.t / .28, 0, 1), b = clamp((j.t - (j.from ? .26 : 0)) / .62, 0, 1);
-      if (j.from) { const o = cores[j.from]; o.userData.c.scale.y = Math.max(.001, 1 - inOut(a)); o.visible = a < 1; }
-      const n = cores[j.to]; n.visible = b > 0; n.userData.c.scale.y = Math.max(.001, outBack(b)); n.position.y = 0;
-      if (b > 0 && !j.hit) { j.hit = true; B.happy = 1.6; if (j.from) burst(V0(SLOT.core.x, .2, SLOT.core.z), C[j.to === 'campus' ? 'mcm' : 'mhm']); }
-      if (b >= 1) { have.core = j.to; coreJob = null; }
-    }
+    if (rise < 1) { rise = Math.min(1, rise + dt / .8); main.userData.c.scale.y = Math.max(.001, outBack(rise)); }
+    if (solo) { main.userData.tick.forEach((f) => f(t)); place(); return; }
     if (!job) nextJob();
-    const target = va; let face = B.happy > 0 ? 'happy:smile' : 'open:smile', hold = 0, yawT = az;
+    const target = va; let mood = B.happy > 0 ? 'happy' : 'calm', view = 'front', look = [sx, sy];
     if (job) {
-      const j = job, m = mods[j.k], S = SLOT[j.k]; j.t += dt; const off = 1.28;
+      const j = job, m = mods[j.k], S = SLOT[j.k]; j.t += dt; const off = 1.15; look = [0, 1];
       if (j.add) { // fly up, come down with the module, click it in
-        const a = clamp(j.t / .42, 0, 1), b = clamp((j.t - .42) / .72, 0, 1); hold = 1; face = 'round:o';
-        const y = lerp(6.2, 0, inOut(b)); m.visible = a > .35 || b > 0; m.position.set(S.x, y, S.z); m.rotation.y = lerp(.5, 0, outCubic(b)); ghost[j.k].visible = true;
-        vc.set(S.x, y + 2.35, S.z); B.pos.lerpVectors(j.from, vc.set(S.x, lerp(6.2, 0, inOut(b)) + off + 1.15, S.z), inOut(a));
+        const a = clamp(j.t / .42, 0, 1), b = clamp((j.t - .42) / .72, 0, 1); mood = 'wow';
+        const y = lerp(6.2, 0, inOut(b)); m.visible = a > .35 || b > 0; m.position.set(S.x, S.y + y, S.z); m.rotation.y = lerp(.5, 0, outCubic(b)); ghost[j.k].visible = true;
+        B.pos.lerpVectors(j.from, vc.set(S.x, y + off, S.z), inOut(a));
         if (b >= 1 && !j.hit) { j.hit = true; have[j.k] = true; links[j.k].visible = true; ghost[j.k].visible = false; m.rotation.y = 0; burst(V0(S.x, .2, S.z), C[j.k]); B.happy = 1.8; B.wave = 1.3; job = null; onSettle && onSettle(j.k, true); }
       } else { // lift it out and away
-        const a = clamp(j.t / .4, 0, 1), b = clamp((j.t - .4) / .55, 0, 1); hold = 1; links[j.k].visible = false; ghost[j.k].visible = true;
-        const y = lerp(0, 8, b * b); m.position.set(S.x, y, S.z); vc.set(S.x, y + off + 1.15, S.z); B.pos.lerpVectors(j.from, vc, inOut(a));
+        const a = clamp(j.t / .4, 0, 1), b = clamp((j.t - .4) / .55, 0, 1); links[j.k].visible = false; ghost[j.k].visible = true;
+        const y = lerp(0, 8, b * b); m.position.set(S.x, S.y + y, S.z); vc.set(S.x, y + off, S.z); B.pos.lerpVectors(j.from, vc, inOut(a));
         if (b >= 1) { have[j.k] = false; m.visible = false; job = null; onSettle && onSettle(j.k, false); }
       }
       target.copy(B.pos);
@@ -268,16 +267,13 @@ export async function createWorld(canvas, { reduced = false, onPins, onSettle, s
       target.set(home.x, home.y + Math.sin(t * 1.5) * .1, home.z).applyAxisAngle(vn.set(0, 1, 0), az - .785);
       const k = reduced ? 1 : damp(3.6, dt); B.pos.lerp(target, k);
     }
-    B.happy -= dt; B.wave -= dt; blink -= dt; if (blink < 0) blink = 2.4 + Math.random() * 3; if (blink < .12 && !job) face = 'blink:smile';
-    if (face !== B.face && faceTex[face]) { B.face = face; bot.faceMat.map = bot.faceMat.emissiveMap = faceTex[face]; }
-    const v = vb.copy(B.pos).sub(bot.root.position).divideScalar(Math.max(dt, .001)); bot.root.position.copy(B.pos);
-    const lean = clamp((v.x * Math.cos(az) - v.z * Math.sin(az)) * -.035, -.35, .35);
-    bot.root.rotation.y = lerp(bot.root.rotation.y, yawT + (job ? 0 : -.28), reduced ? 1 : damp(6, dt)); bot.body.rotation.z = lerp(bot.body.rotation.z, lean, damp(7, dt));
-    bot.head.rotation.y = lerp(bot.head.rotation.y, clamp(sx * .5 - (job ? 0 : .12), -.6, .6), damp(5, dt)); bot.head.rotation.x = lerp(bot.head.rotation.x, job ? .34 : clamp(sy * .25, -.25, .3), damp(5, dt));
-    const wv = B.wave > 0 && !job; arm.L.lerp(hold ? HOLD.L : REST.L, damp(9, dt)); vc.copy(hold ? HOLD.R : wv ? WAVE : REST.R); if (wv) vc.x += Math.sin(t * 13) * .09; arm.R.lerp(vc, damp(9, dt)); ik('L', arm.L); ik('R', arm.R);
-    bot.legs.forEach((l, i) => { l.rotation.x = .16 + Math.sin(t * 2.2 + i) * .06; }); bot.ant.rotation.z = Math.sin(t * 3) * .12; bot.jets.children.forEach((j, i) => j.scale.set(1, .75 + Math.sin(t * 34 + i * 2) * .2, 1));
-    for (const k in mods) if (mods[k].visible) mods[k].userData.tick.forEach((f) => f(t)); for (const k in cores) if (cores[k].visible) cores[k].userData.tick.forEach((f) => f(t));
-    pulses.forEach((p) => { if (p.g.visible) { p.s.position.lerpVectors(p.a, p.b, (t * .9 + p.o) % 1); p.s.position.y = .12; } });
+    B.happy -= dt; B.wave -= dt; const v = vb.copy(B.pos).sub(card.position).divideScalar(Math.max(dt, .001)), side = v.x * Math.cos(az) - v.z * Math.sin(az);
+    if (!job && side > 1.1) view = 'quarter'; // on the way back he turns towards where he is going
+    B.roll = lerp(B.roll, clamp(side * -.03, -.26, .26), damp(7, dt)); B.look = B.look.map((n, i) => lerp(n, clamp(look[i], -1, 1), damp(8, dt)));
+    card.position.copy(B.pos); card.quaternion.copy(camera.quaternion); card.rotateZ(B.roll); const over = Math.abs(B.pos.x) < 3.9 && Math.abs(B.pos.z) < 3.9; blob.position.set(B.pos.x, over ? .02 : -1, B.pos.z); blob.material.opacity = clamp(1 - B.pos.y * .18, 0, 1) * (over ? .5 : .7);
+    paintBot(reduced || still ? { view: 'front', mood: 'calm', wave: B.waveOn ? 1 : 0 } : idle(t, { view, mood, look: B.look, wave: B.wave > 0 && !job ? 1 : 0 }));
+    for (const k in mods) if (mods[k].visible) mods[k].userData.tick.forEach((f) => f(t)); main.userData.tick.forEach((f) => f(t));
+    pulses.forEach((p) => { if (p.g.visible) { p.s.position.lerpVectors(p.a, p.b, (t * .9 + p.o) % 1); p.s.position.y = .17; } });
     for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.t += dt; s.v.y -= 7 * dt; s.m.position.addScaledVector(s.v, dt); s.m.material.opacity = 1 - s.t / .6; if (s.t > .6) { world.remove(s.m); s.m.material.dispose(); sparks.splice(i, 1); } }
     for (const k in ghost) ghost[k].material.opacity = .65 + Math.sin(t * 2.4) * .3;
     // camera
@@ -286,15 +282,16 @@ export async function createWorld(canvas, { reduced = false, onPins, onSettle, s
   }
   let Wd = 1, Hd = 1;
   function place() {
-    const el = .56 - sy * .03, half = Math.tan(camera.fov * Math.PI / 360), asp = Wd / Hd, dist = Math.max(6.5 / (half * asp), 4.75 / half);
-    camera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(dist); camera.position.y += .55; camera.lookAt(0, .55, 0);
+    const el = .56 - sy * .03, half = Math.tan(camera.fov * Math.PI / 360), asp = Wd / Hd, dist = solo ? Math.max(2.75 / (half * asp), 2.75 / half) : Math.max(6.1 / (half * asp), 4.6 / half);
+    camera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(dist); const cy = solo ? .8 : .4; camera.position.y += cy; camera.lookAt(0, cy, 0);
+    if (!solo) { const h = Math.round(clamp(CH * U / (2 * dist * half) * Hd * renderer.getPixelRatio(), 320, coarse ? 800 : 1250)); if (Math.abs(h - cardC.height) > 12) { cardC.height = h; cardC.width = Math.round(h * CW / CH); cardT.dispose(); } }
   }
-  function pins() { if (!onPins) return; const o = {}; for (const k of ['mvm', 'mwm', 'mrm']) { va.copy(SLOT[k]); va.y = .1; va.project(camera); o[k] = [(va.x * .5 + .5) * Wd, (-va.y * .5 + .5) * Hd, have[k] || (job && job.k === k)]; } onPins(o); }
+  function pins() { if (!onPins) return; const o = {}; for (const k in mods) { va.copy(SLOT[k]); va.y = .1; va.project(camera); o[k] = [(va.x * .5 + .5) * Wd, (-va.y * .5 + .5) * Hd, have[k] || (job && job.k === k)]; } onPins(o); }
   function size() { const r = canvas.parentElement.getBoundingClientRect(); Wd = Math.max(1, r.width); Hd = Math.max(1, r.height); renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.5 : 2)); renderer.setSize(Wd, Hd, false); camera.aspect = Wd / Hd; camera.updateProjectionMatrix(); place(); draw(); }
   function draw() { renderer.render(scene, camera); pins(); }
   function frame(now) { raf = 0; const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; step(dt); draw(); run(); }
   function run() { if (!raf && vis && !document.hidden && !reduced) raf = requestAnimationFrame(frame); }
-  const still1 = () => { snap(); B.pos.copy(home); bot.root.position.copy(home); for (let i = 0; i < 3; i++) step(.016); draw(); };
+  const still1 = () => { snap(); B.pos.copy(home); card.position.copy(home); t = Math.max(t, 5.2); for (let i = 0; i < 3; i++) step(.016); draw(); };
 
   canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, a: azT, id: e.pointerId }; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', (e) => { if (drag && e.pointerId === drag.id) { const d = (e.clientX - drag.x) / Wd * 2.6, a = drag.a - d - .785; azT = .785 + Math.sign(a) * 1.15 * (1 - Math.exp(-Math.abs(a) / 1.15)); if (reduced) { az = azT; place(); draw(); } } });
@@ -308,8 +305,8 @@ export async function createWorld(canvas, { reduced = false, onPins, onSettle, s
   const api = {
     set(k, v) { want[k] = v; if (reduced) still1(); else run(); },
     debug: () => ({ want: { ...want }, have: { ...have }, job: job && job.k, bot: B.pos.toArray().map((n) => +n.toFixed(2)), sparks: sparks.length, info: renderer.info.render }),
-    still(state, yaw) { Object.assign(want, state); if (yaw != null) az = azT = yaw; still1(); }, camera,
+    still({ wave, ...state }, yaw) { B.waveOn = wave; Object.assign(want, state); if (yaw != null) az = azT = yaw; still1(); }, camera,
   };
-  bot.root.position.copy(B.pos); size(); if (reduced) still1(); else { last = performance.now(); run(); }
+  card.position.copy(B.pos); size(); if (reduced) still1(); else { last = performance.now(); run(); }
   return api;
 }

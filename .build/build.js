@@ -1,4 +1,4 @@
-// Builds xumax.pk: node .build/build.js   (writes index.html, products/*/index.html, 404.html, privacy.html, sitemap.xml, robots.txt)
+// Builds xumax.pk: node .build/build.js   (writes index.html, mcm/ and mhm/ from cores.js, products/*/index.html, 404.html, privacy.html, sitemap.xml, robots.txt)
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const root = path.join(__dirname, '..'), P = require('./products.js'), by = Object.fromEntries(P.map((p) => [p.key, p]));
 const ORIGIN = 'https://xumax.pk', WA = '923238886848', PHONE = '+92 323 888 6848', MAIL = 'cto@xumax.site';
@@ -13,9 +13,10 @@ for (const f of fs.readdirSync(path.join(root, 'img/products'))) { const b = fs.
 const shot = (f, alt, o = '') => `<img src="/img/products/${f}.webp" width="${dims[f + '.webp'][0]}" height="${dims[f + '.webp'][1]}" alt="${attr(alt)}" loading="lazy" decoding="async"${o}>`;
 const pv = (p) => `--c:${p.c};--d:${p.d};--on:${p.on}`;
 const st = (p) => `<span class="st st-${p.st}">${p.status}</span>`;
+const href = (p) => (p.key === 'mcm' || p.key === 'mhm' ? `/${p.key}/` : `/products/${p.key}/`);
 const cart = (p, cls = '', tag = 'span') => `<${tag} class="cart ${cls}" style="${pv(p)}">${ico(p.key)}<b>${p.code}</b></${tag}>`;
 
-const page = ({ url, title, desc, body, cls = '', cur = '', head = '', index = true, image = '/img/og.png' }) => `<!DOCTYPE html>
+const page = ({ url, title, desc, body, cls = '', cur = '', head = '', scripts = [], index = true, image = '/img/og.png' }) => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,8 +34,8 @@ ${head}</head>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap bar">
 <a class="brand" href="/" aria-label="xuMax.pk home"><img src="/favicon.svg" width="34" height="34" alt=""><span>xuMax<i>.pk</i></span></a>
-<nav id="nav" aria-label="Main"><a href="/products/mcm/"${cur === 'mcm' ? ' aria-current="page"' : ''}>Campus</a><a href="/products/mhm/"${cur === 'mhm' ? ' aria-current="page"' : ''}>Hospital</a><a href="/#modules">Modules</a><a href="/#products">All products</a><a href="/#start">How we work</a></nav>
-<a class="btn sm" href="/#contact">Book a demo</a>
+<nav id="nav" aria-label="Main"><a href="/mcm/"${cur === 'mcm' ? ' aria-current="page"' : ''}>Campus</a><a href="/mhm/"${cur === 'mhm' ? ' aria-current="page"' : ''}>Hospital</a><a href="${cur === 'mcm' || cur === 'mhm' ? '' : '/'}#modules">Modules</a><a href="/#products">All products</a></nav>
+<a class="btn sm" href="${cur === 'mcm' || cur === 'mhm' ? '' : '/'}#contact">Book a demo</a>
 <button class="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><i></i><i></i></button>
 </div></header>
 <main id="main">
@@ -42,26 +43,34 @@ ${body}
 </main>
 <footer class="foot"><div class="wrap">
 <div class="foot-a"><img src="/logo.webp" width="190" height="142" alt="xuMax interActive" loading="lazy"><p>Software for campuses, hospitals and the people who keep them running. Made in Faisalabad, Pakistan.</p></div>
-<nav aria-label="Products"><h2>Products</h2><ul>${P.map((p) => `<li><a href="/products/${p.key}/"><b>${p.code}</b> ${p.name}</a></li>`).join('')}</ul></nav>
+<nav aria-label="Products"><h2>Products</h2><ul>${P.map((p) => `<li><a href="${href(p)}"><b>${p.code}</b> ${p.name}</a></li>`).join('')}</ul></nav>
 <div class="foot-c"><h2>Talk to us</h2><p><a href="https://wa.me/${WA}">WhatsApp ${PHONE}</a><br><a href="mailto:${MAIL}">${MAIL}</a><br><a href="https://www.xumax.site">www.xumax.site</a></p></div>
 <p class="legal">© ${new Date().getFullYear()} xuMax interActive. <a href="/privacy.html">Privacy</a></p>
 </div></footer>
-<script type="module" src="/${ver('js/site.js')}"></script>
+<script type="module" src="/${ver('js/site.js')}"></script>${scripts.map((f) => `\n<script type="module" src="/${ver(f)}"></script>`).join('')}
 </body>
 </html>
 `;
 
-/* ---------------------------------------------------------------- working demos, used on the homepage and on the product page */
-const demoCampus = `<div class="demo reg" data-demo="campus" style="${pv(by.mcm)}">
-<div class="reg-list"><div class="d-head"><h3>MBBS Year 3, Group B</h3><span data-k="class">Class 41</span></div><ul data-k="list"></ul>
-<button type="button" class="btn dark" data-k="go">Submit class 41</button></div>
-<div class="reg-plot"><div class="plot" data-k="plot" role="img" aria-label="Each student’s attendance this term against the 75% rule"><span class="rule"><b>75%</b></span></div><p class="say" data-k="say" aria-live="polite">Tap a few students absent, then submit the class.</p></div>
-</div>`;
-const demoHospital = `<div class="demo ward" data-demo="hospital" style="${pv(by.mhm)}">
-<div class="d-head"><h3>Ward 3, Medical</h3><dl><div><dt>Occupied</dt><dd data-k="occ">5</dd></div><div><dt>Free</dt><dd data-k="free">2</dd></div><div><dt>Cleaning</dt><dd data-k="cln">1</dd></div></dl></div>
-<div class="beds" data-k="beds"></div>
-<div class="ward-foot"><p class="say" data-k="say" aria-live="polite">Tap a bed to discharge, clean and free it.</p><button type="button" class="btn" data-k="admit">Admit a patient</button></div>
-</div>`;
+/* ---------------------------------------------------------------- working demos: js/mcm.js and js/mhm.js bring them to life */
+const campusTab = (id, name, rows, i) => `<div role="tabpanel" id="c-${id}" aria-labelledby="ct-${id}" class="cpanel"${i ? ' hidden' : ''}><dl>${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div>`;
+const campuses = [['med', 'Medical college', [['Programme', 'MBBS, five years'], ['Runs in', 'Annual years, with curriculum blocks and modules'], ['Classes', 'Lecture, lab, small group, skills lab, ward'], ['Attendance counted by', 'Contact hours'], ['Sees', 'Its own students and staff only']]], ['nur', 'Nursing college', [['Programme', 'BS Nursing, four years'], ['Runs in', 'Semesters'], ['Classes', 'Lecture, skills lab, clinical duty'], ['Attendance counted by', 'Sessions'], ['Sees', 'Its own students and staff only']]], ['uni', 'University', [['Programme', 'Several departments and degrees'], ['Runs in', 'Semesters, with credit courses'], ['Classes', 'Lecture, tutorial, lab'], ['Attendance counted by', 'Sessions'], ['Sees', 'Its own students and staff only']]]];
+const demos = {
+  attendance: `<div class="demo reg" data-demo="attendance">
+<div class="reg-list"><div class="d-head"><h3>Anatomy, Group B</h3><span data-k="class"></span></div><ul data-k="list"></ul><button type="button" class="btn dark" data-k="go">Submit class</button></div>
+<div class="reg-plot"><div class="plot" data-k="plot" role="img" aria-label="Each student’s attendance this term against the 80% warning and the 75% rule"><span class="rule r80"><b>80% at risk</b></span><span class="rule"><b>75% shortage</b></span></div><p class="say" data-k="say" aria-live="polite">Zain and Sana sit right on the line. Tap a student to change their mark, then submit the class.</p></div></div>`,
+  admission: `<div class="demo file" data-demo="admission"><div class="d-head"><h3 data-k="name">Hira Nawaz</h3><span>MBBS, first year</span></div>
+<ol class="stages" data-k="stages"><li>Draft</li><li>Submitted</li><li>Verified</li><li>Active</li></ol>
+<fieldset><legend>Documents in the file</legend><div data-k="docs"></div></fieldset>
+<p class="say" data-k="say" aria-live="polite">Two papers are not in yet. Submit it anyway and see what happens.</p><div class="file-f"><p>Roll number <b data-k="roll">Not issued</b></p><button type="button" class="btn dark" data-k="go">Submit for verification</button></div></div>`,
+  groups: `<div class="demo lab" data-demo="groups"><div class="d-head"><h3>Monday, 9:00, first year</h3><div class="seg" role="radiogroup" aria-label="Week" data-k="weeks"></div></div><div class="lanes" data-k="lanes"></div><div class="lab-f"><p class="say" data-k="say" aria-live="polite">Give Group A a different subject.</p><button type="button" class="btn dark" data-k="swap" hidden>Swap the two groups</button></div></div>`,
+  campuses: `<div class="camp"><div class="seg" role="tablist" aria-label="Campuses">${campuses.map(([id, n], i) => `<button type="button" role="tab" id="ct-${id}" aria-controls="c-${id}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ''}>${n}</button>`).join('')}<button type="button" role="tab" id="ct-all" aria-controls="c-all" aria-selected="false" tabindex="-1">Head office</button></div>${campuses.map(([id, n, r], i) => campusTab(id, n, r, i)).join('')}<div role="tabpanel" id="c-all" aria-labelledby="ct-all" class="cpanel" hidden><table><caption class="sr">Sample view for head office</caption><thead><tr><th scope="col">Sample day</th><th scope="col">Classes held</th><th scope="col">Present</th><th scope="col">Not marked yet</th></tr></thead><tbody><tr><th scope="row">Medical college</th><td>34</td><td>91%</td><td>2</td></tr><tr><th scope="row">Nursing college</th><td>18</td><td>94%</td><td>0</td></tr><tr><th scope="row">University</th><td>52</td><td>87%</td><td>5</td></tr></tbody></table></div></div>`,
+  report: (t, s) => `<div class="sheet" data-demo="report"><div class="sheet-h"><b>${t}</b><span>${s}</span></div><dl data-k="rows"></dl><p data-k="note"></p></div>`,
+  opd: `<div class="demo opd" data-demo="opd"><div class="desk"><h3>Reception</h3><label class="nm"><span>Patient</span><output data-k="next"></output></label><div class="seg col" role="radiogroup" aria-label="Doctor’s room" data-k="pick"></div><button type="button" class="btn" data-k="give">Give a token</button><p class="say" data-k="say" aria-live="polite">Pick a room and give this patient a token.</p></div><div class="rooms" data-k="rooms"></div></div>`,
+  ward: `<div class="demo ward" data-demo="ward"><div class="d-head"><div class="seg" role="radiogroup" aria-label="Ward" data-k="wards"></div><dl><div><dt>Occupied</dt><dd data-k="occ"></dd></div><div><dt>Free</dt><dd data-k="free"></dd></div><div><dt>Cleaning</dt><dd data-k="cln"></dd></div></dl></div>
+<div class="beds" data-k="beds"></div><div class="ward-foot"><p class="say" data-k="say" aria-live="polite"></p><button type="button" class="btn" data-k="admit"></button></div></div>`,
+  theatre: `<div class="ot" data-demo="theatre"><div class="ot-a"><div class="seg" role="radiogroup" aria-label="Operation" data-k="ops"></div><div class="tl" data-k="tl"></div><p class="say" data-k="say" aria-live="polite">A hernia repair takes two hours. Find a gap long enough.</p></div><div class="stock"><h3>Store</h3><ul data-k="stock"></ul></div></div>`
+};
 
 /* ---------------------------------------------------------------- homepage */
 const mods = [
@@ -70,62 +79,49 @@ const mods = [
   ['mrm', 'Hostel rooms and beds linked to the student record, with night attendance by the warden.', 'Doctors’ and nurses’ residences: which rooms are full, and who lives where.']
 ];
 const modSt = { mvm: 'Built. Runs on its own today, joins mCm and mHm next.', mwm: 'Live. Runs on its own today, joins mCm and mHm next.', mrm: 'Planned. Tell us how your hostel runs and help shape it.' };
+const Cores = require('./cores.js')({ by, pv, ico, cart, arrow, st, mods, wa });
+const faqs = (f, h) => `<section class="sec faq-s" id="faq"><div class="wrap faq"><h2>${h}</h2><div>${f.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></div></section>`;
+const faqLd = (f) => ({ '@type': 'FAQPage', mainEntity: f.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: strip(a) } })) });
+const contact = (h, p, pick) => `<section class="contact" id="contact"><div class="wrap">
+<div class="ct"><h2>${h}</h2><p>${p}</p><p class="alt">Your message opens in WhatsApp, ready to send. Nothing is stored on this website. Prefer email? <a href="mailto:${MAIL}" data-mail>${MAIL}</a></p></div>
+<form class="form" novalidate data-form>${pick ? `<fieldset class="pick"><legend>Which system do you need?</legend><div class="seg three" role="radiogroup" aria-label="Which system do you need?"><button type="button" role="radio" aria-checked="true" data-want="campus">Campus</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-want="hospital">Hospital</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-want="both">Both</button></div></fieldset>` : ''}<div class="pick"><span>Your request</span><div data-chips></div></div>
+<label>Your name<input name="name" autocomplete="name" required></label><label>${pick ? 'College or hospital' : h.includes('campus') ? 'College or university' : 'Hospital'}<input name="org" autocomplete="organization" required></label><label class="full">What should we look at first? <span>Optional</span><textarea name="msg" rows="3"></textarea></label>
+<p class="err" role="alert" hidden></p><button class="btn lg" type="submit">Send on WhatsApp ${arrow}</button></form>
+</div></section>`;
 const faq = [
-  ['Are mCm and mHm ready to use?', 'Both are in development. mCm is being built with a medical college, a nursing college and a university in Faisalabad, and mHm from real hospital operations there. A demo shows them working on your own classes or wards.'],
-  ['Do we have to take every module?', 'No. Start with the campus or the hospital system by itself. Add transport, maintenance or hostels when you need them.'],
+  ['Are mCm and mHm one product or two?', 'Two. MaxCampusManager runs a college or university, MaxHospitalManager runs a hospital, and each is complete without the other. What they share is the modules.'],
+  ['Are they ready to use?', 'Both are in development. mCm is being built with a medical college, a nursing college and a university in Faisalabad, and mHm from real hospital operations there. A demo shows each one on your own classes or wards.'],
+  ['Do we have to take the modules?', 'No. Transport, maintenance and hostels are there for the day you need them.'],
   ['When can we plug the modules in?', 'MaxVehicleManager is built and MaxWorkManager is live, and both run on their own now. Joining them to mCm and mHm is our next step. MaxResidenceManager, the hostel module, is planned.'],
-  ['We run a college and a teaching hospital. Does that work?', 'Yes, that is the kind of group we have in mind. mCm and mHm come from the same family, so tell us how yours are linked and we will plan both together.'],
-  ['Can it follow the forms and registers we use now?', 'Yes. Bring them to the demo. We set the system up around how your institution already works.'],
-  ['Does it work on phones?', 'Yes. Attendance is made to be taken on a teacher’s phone, and technicians work from the browser on theirs.'],
+  ['We run a college and a teaching hospital.', 'Then you would have both systems. Tell us how yours are linked and we will plan them together.'],
   ['What does it cost?', 'It depends on how many campuses, wards and modules you run, so we quote after the demo. MaxWorkManager has its own public price at mwm.xumax.site.']
 ];
-const tag = 'Attendance sits in one register. Beds are on a whiteboard. Vans run on a WhatsApp group. The hostel list is in someone’s diary. Put them on one system and they start answering each other.';
+const sys = (p, h, list, img, alt, go) => `<article class="sys" style="${pv(p)}"><div class="sys-i">${shot(img, alt)}</div><div class="sys-h">${cart(p, 'md')}<div><h3>${p.name}</h3>${st(p)}</div></div><p>${h}</p><ul class="ticks">${list.map((x) => `<li>${x}</li>`).join('')}</ul><a class="more" href="${href(p)}">${go} ${arrow}</a></article>`;
 const home = page({
-  url: '/', title: 'xuMax.pk: campus and hospital management software in Pakistan', cls: 'home',
-  desc: 'Run your whole campus or hospital on one system. MaxCampusManager and MaxHospitalManager, with transport, maintenance and hostel modules to plug in when you need them.',
-  head: `<link rel="preload" as="image" href="/img/hero-campus.webp" type="image/webp">
-<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
-<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [{ '@type': 'Organization', name: 'xuMax interActive', url: ORIGIN + '/', logo: ORIGIN + '/logo.webp', email: MAIL, telephone: PHONE, address: { '@type': 'PostalAddress', addressLocality: 'Faisalabad', addressCountry: 'PK' } }, { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] })}</script>
+  url: '/', title: 'xuMax.pk: campus management and hospital management software in Pakistan', cls: 'home',
+  desc: 'Two complete systems from xuMax: MaxCampusManager for colleges and universities, and MaxHospitalManager for hospitals. Transport, maintenance and hostel modules plug into both.',
+  head: `<link rel="preload" as="image" href="/img/bot/front.webp" type="image/webp">
+<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [{ '@type': 'Organization', name: 'xuMax interActive', url: ORIGIN + '/', logo: ORIGIN + '/logo.webp', email: MAIL, telephone: PHONE, address: { '@type': 'PostalAddress', addressLocality: 'Faisalabad', addressCountry: 'PK' } }, faqLd(faq)] })}</script>
 `,
-  body: `<section class="hero" data-core="campus">
-<div class="stage"><img class="poster" data-for="campus" src="/img/hero-campus.webp" width="1400" height="1148" alt="A model of a campus on a board, with three empty sockets for modules and MaxBot the robot beside it" fetchpriority="high"><img class="poster" data-for="hospital" src="/img/hero-hospital.webp" width="1400" height="1148" alt="" loading="lazy"><canvas id="world" aria-hidden="true"></canvas><div class="pins" aria-hidden="true"></div></div>
-<div class="wrap hero-t">
-<h1>Run your whole <span class="flip"><span class="w" data-w="campus">campus</span><span class="w" data-w="hospital" aria-hidden="true">hospital</span></span> on&nbsp;one&nbsp;system</h1>
-<p class="lead" data-lead="campus">Start with MaxCampusManager for students, classes and attendance. Plug in transport, maintenance and hostels when you need them.</p>
-<p class="lead" data-lead="hospital" hidden>Start with MaxHospitalManager for OPD, wards and beds. Plug in transport, maintenance and hostels when you need them.</p>
-<p class="cta"><a class="btn lg" data-demo-link href="${wa('Hi xuMax, I would like a demo of MaxCampusManager.')}" target="_blank" rel="noopener">Book a demo on WhatsApp ${arrow}</a></p>
-<p class="proof">Being built with a medical college, a nursing college and a university in Faisalabad.</p>
-</div>
-<div class="wrap dockw"><div class="dock" role="group" aria-label="Build your setup">
-<div class="seg" role="radiogroup" aria-label="Start with"><button type="button" role="radio" aria-checked="true" data-core-btn="campus">${ico('mcm')}Campus</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-core-btn="hospital">${ico('mhm')}Hospital</button></div>
-${mods.map(([k]) => `<button type="button" class="plug" data-mod="${k}" aria-pressed="false" style="${pv(by[k])}"><span class="sock">${ico(k)}</span><span><b>${by[k].role}</b><small>${by[k].code}</small></span><em></em></button>`).join('\n')}
-</div><p class="setup" aria-live="polite" data-setup></p></div>
+  body: `<section class="duo" data-duo>
+<h1><span class="da">Run your campus</span> <span class="na">Run your hospital</span></h1>
+<div class="dt da" data-side="-1"><p>MaxCampusManager keeps every student, class and ward rotation on one record.</p><a class="btn lg dark" href="/mcm/">See MaxCampusManager ${arrow}</a></div>
+<div class="dt na" data-side="1"><p>MaxHospitalManager follows every patient from reception to discharge.</p><a class="btn lg red" href="/mhm/">See MaxHospitalManager ${arrow}</a></div>
+<a class="isle da" data-side="-1" href="/mcm/" tabindex="-1" aria-hidden="true"><img src="/img/isle-campus.webp" width="1100" height="1100" alt=""></a>
+<a class="isle na" data-side="1" href="/mhm/" tabindex="-1" aria-hidden="true"><img src="/img/isle-hospital.webp" width="1100" height="1100" alt=""></a>
+<div class="mb"><img src="/img/bot-front.webp" width="600" height="820" alt="MaxBot, the xuMax robot, hovering between the campus and the hospital"><canvas data-bot="front" aria-hidden="true"></canvas></div>
 </section>
 
-<section class="sec" id="campus"><div class="wrap">
-<div class="sh"><h2>Catch a falling student while there is still time to act</h2><p>MaxCampusManager keeps student records, classes and attendance for every campus. Mark someone absent below and watch where they land against the 75% rule.</p></div>
-${demoCampus}
-<div class="under"><ul class="pts"><li><b>Every campus, kept separate</b> Each college sees its own students. Management sees them all.</li><li><b>Clinical rotations too</b> Group attendance for hospital postings, as well as classrooms.</li><li><b>Reports without a spreadsheet</b> By class, section or campus.</li></ul><a class="more" href="/products/mcm/">See everything in MaxCampusManager ${arrow}</a></div>
+<section class="sec" id="systems"><div class="wrap">
+<div class="sh"><h2>Two systems, each complete on its own</h2><p>A college is not a hospital, so we did not make one app pretend to be both.</p></div>
+<div class="syss">${sys(by.mcm, 'For colleges, universities and groups with several campuses.', ['Admissions, with every document checked', 'Sections, lab groups and ward rotations', 'Attendance on the teacher’s phone', 'A warning at 80%, before the 75% rule', 'Separate campuses, one head office', 'Reports in PDF and Excel'], 'mcm-class', 'MaxCampusManager: marking a class on one screen', 'Everything in MaxCampusManager')}
+${sys(by.mhm, 'For private hospitals, teaching hospitals and clinics with wards.', ['Registration and OPD tokens by room', 'Admission, transfer and discharge', 'A live bed board for every ward', 'Theatre bookings with consumables', 'Pharmacy and store stock', 'Daily reports that arrive by themselves'], 'mhm-beds', 'MaxHospitalManager: the live bed board', 'Everything in MaxHospitalManager')}</div>
 </div></section>
 
-<section class="sec hosp" id="hospital"><div class="wrap">
-<div class="sh"><h2>See every bed in the hospital without calling the ward</h2><p>MaxHospitalManager follows the patient from the OPD desk to discharge, and the bed board keeps up by itself. Run Ward 3 for a minute.</p></div>
-${demoHospital}
-<div class="under"><ul class="pts"><li><b>OPD and IPD</b> Register once, give a doctor’s room, admit, transfer, discharge.</li><li><b>Theatre and stores</b> OT bookings, consumables and pharmacy stock.</li><li><b>Reports that arrive by themselves</b> OPD, IPD, occupancy and stock, every day.</li></ul><a class="more" href="/products/mhm/">See everything in MaxHospitalManager ${arrow}</a></div>
-</div></section>
-
-<section class="tag" aria-label="Why one system"><div class="wrap"><p class="sr">${tag}</p><p class="words" aria-hidden="true">${tag.split(' ').map((w) => `<span>${w}</span>`).join(' ')}</p></div></section>
-
-<section class="sec" id="modules"><div class="wrap">
-<div class="sh"><h2>Three modules, and where each one fits</h2><p>Pick what you would add. Your choices go with your demo request.</p></div>
-<div class="mods"><div class="mods-h" aria-hidden="true"><span></span><span>${ico('mcm')} On a campus</span><span>${ico('mhm')} In a hospital</span></div>
-${mods.map(([k, a, b]) => `<article class="mod" style="${pv(by[k])}"><div class="mod-a">${cart(by[k], 'md')}<div><h3><a href="/products/${k}/">${by[k].name}</a></h3><p>${modSt[k]}</p><button type="button" class="add" data-mod="${k}" aria-pressed="false"><span class="on">Added to your setup</span><span class="off">Add to your setup</span></button></div></div><p><b class="only-s">On a campus</b>${a}</p><p><b class="only-s">In a hospital</b>${b}</p></article>`).join('\n')}</div>
-</div></section>
-
-<section class="sec shelf-s" id="products"><div class="wrap">
-<div class="sh"><h2>Nine products, and the tenth on the bench</h2><p>Everything xuMax has made under the Max name. Pull one off the shelf.</p></div>
-<div class="shelf" role="tablist" aria-label="Products">${P.map((p, i) => `<button type="button" role="tab" id="t-${p.key}" aria-controls="p-${p.key}" aria-selected="${i === 0}"${i ? ' tabindex="-1"' : ''} class="cart spine" style="${pv(p)}">${ico(p.key)}<b>${p.code}</b><small>${p.role}</small></button>`).join('')}</div>
-<div class="panels">${P.map((p, i) => `<div role="tabpanel" id="p-${p.key}" aria-labelledby="t-${p.key}" class="panel${p.tall ? ' tall' : ''}" style="${pv(p)}"${i ? ' hidden' : ''}><div class="panel-t"><h3>${p.name}</h3>${st(p)}<p>${p.one}</p><a class="btn dark" href="/products/${p.key}/">Read about ${p.code} ${arrow}</a></div><div class="panel-i">${p.shots.length ? p.shots.slice(0, p.tall ? 3 : 1).map((s) => shot(s[0], p.name + ': ' + s[2])).join('') : cart(p, 'xl')}</div></div>`).join('\n')}</div>
+<section class="sec tint" id="modules"><div class="wrap">
+<div class="sh"><h2>Three modules that plug into either one</h2><p>Pick what you would add. Your choices go with your demo request.</p></div>
+<div class="mods"><div class="mods-h" aria-hidden="true"><span></span><span>${ico('mcm')} With mCm</span><span>${ico('mhm')} With mHm</span></div>
+${mods.map(([k, a, b]) => `<article class="mod" style="${pv(by[k])}"><div class="mod-a">${cart(by[k], 'md')}<div><h3><a href="/products/${k}/">${by[k].name}</a></h3><p>${modSt[k]}</p><button type="button" class="add" data-mod="${k}" aria-pressed="false"><span class="on">Added to your request</span><span class="off">Add to my request</span></button></div></div><p><b class="only-s">With mCm</b>${a}</p><p><b class="only-s">With mHm</b>${b}</p></article>`).join('\n')}</div>
 </div></section>
 
 <section class="sec" id="start"><div class="wrap">
@@ -133,19 +129,32 @@ ${mods.map(([k, a, b]) => `<article class="mod" style="${pv(by[k])}"><div class=
 <ol class="steps"><li><h3>Show us a normal day</h3><p>The attendance sheet, the bed whiteboard, the transport list. Send photos on WhatsApp if that is easier.</p></li><li><h3>See it on your own data</h3><p>We set up a demo with your classes or your wards, so you judge it on work you know.</p></li><li><h3>Start with the core, then plug in</h3><p>Run the campus or hospital system first. Add a module when that part of the day starts to hurt.</p></li></ol>
 </div></section>
 
-<section class="sec faq-s" id="faq"><div class="wrap faq"><h2>Questions people ask first</h2><div>${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></div></section>
+<section class="sec shelf-s" id="products"><div class="wrap">
+<div class="sh"><h2>Nine products, and the tenth on the bench</h2><p>Everything xuMax has made under the Max name. Pull one off the shelf.</p></div>
+<div class="shelf" role="tablist" aria-label="Products">${P.map((p, i) => `<button type="button" role="tab" id="t-${p.key}" aria-controls="p-${p.key}" aria-selected="${i === 0}"${i ? ' tabindex="-1"' : ''} class="cart spine" style="${pv(p)}">${ico(p.key)}<b>${p.code}</b><small>${p.role}</small></button>`).join('')}</div>
+<div class="panels">${P.map((p, i) => `<div role="tabpanel" id="p-${p.key}" aria-labelledby="t-${p.key}" class="panel${p.tall ? ' tall' : ''}" style="${pv(p)}"${i ? ' hidden' : ''}><div class="panel-t"><h3>${p.name}</h3>${st(p)}<p>${p.one}</p><a class="btn dark" href="${href(p)}">Read about ${p.code} ${arrow}</a></div><div class="panel-i">${p.shots.length ? p.shots.slice(0, p.tall ? 3 : 1).map((s) => shot(s[0], p.name + ': ' + s[2])).join('') : cart(p, 'xl')}</div></div>`).join('\n')}</div>
+</div></section>
 
-<section class="contact" id="contact"><div class="wrap">
-<div class="ct"><h2>Let’s look at your campus or hospital together</h2><p>Your message opens in WhatsApp, ready to send. Nothing is stored on this website.</p><p class="alt">Prefer email? <a href="mailto:${MAIL}" data-mail>${MAIL}</a></p></div>
-<form class="form" novalidate data-form><div class="pick"><span>Your setup</span><div data-chips></div></div>
-<label>Your name<input name="name" autocomplete="name" required></label><label>College or hospital<input name="org" autocomplete="organization" required></label><label class="full">What should we look at first? <span>Optional</span><textarea name="msg" rows="3"></textarea></label>
-<p class="err" role="alert" hidden></p><button class="btn lg" type="submit">Send on WhatsApp ${arrow}</button></form>
-</div></section>`
+${faqs(faq, 'Questions people ask first')}
+${contact('Let’s look at your campus or hospital together', 'Tell us which system you need and we will set up a demo around it.', true)}`
 });
+
+/* ---------------------------------------------------------------- the two core apps */
+const corePage = (k, C, d, h, p) => page({
+  url: `/${k}/`, title: C.title, desc: C.desc, cur: k, cls: 'core ' + k, scripts: [`js/${k}.js`], image: `/img/og-${k}.png`,
+  head: `<link rel="preload" as="image" href="/img/hero-${k === 'mcm' ? 'campus' : 'hospital'}.webp" type="image/webp">
+<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
+<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [{ '@type': 'SoftwareApplication', name: by[k].name, applicationCategory: 'BusinessApplication', operatingSystem: by[k].os, description: C.desc, url: `${ORIGIN}/${k}/`, creator: { '@type': 'Organization', name: 'xuMax interActive' } }, faqLd(C.faq)] })}</script>
+`,
+  body: C.body(d) + `\n${faqs(C.faq, `Questions about ${by[k].code}`)}\n${contact(h, p)}\n</div>`
+});
+const R2 = demos.report;
+const mcmPage = corePage('mcm', Cores.mcm, { ...demos, report: R2('Campus summary', 'Sample college, today') }, 'See it run your campus', 'Bring a batch list and a timetable. We set up the demo with your own classes.');
+const mhmPage = corePage('mhm', Cores.mhm, { ...demos, report: R2('Hospital summary', 'Sample hospital, today') }, 'Bring your hospital onto one screen', 'Tell us your wards, theatres and OPD rooms. We set up the demo around them.');
 
 /* ---------------------------------------------------------------- product pages */
 const product = (p, i) => {
-  const next = P[(i + 1) % P.length], core = p.key === 'mcm' || p.key === 'mhm', mod = ['mvm', 'mwm', 'mrm'].includes(p.key);
+  const next = P[(i + 1) % P.length], core = false, mod = ['mvm', 'mwm', 'mrm'].includes(p.key);
   const ask = wa(`Hi xuMax, I would like to know more about ${p.name} (${p.code}).`);
   const primary = p.url ? `<a class="btn lg" href="${p.url}" target="_blank" rel="noopener">${p.urlLabel} ${arrow}</a><a class="txt" href="${ask}" target="_blank" rel="noopener">Ask on WhatsApp</a>` : `<a class="btn lg" href="${ask}" target="_blank" rel="noopener">${p.st === 'plan' ? 'Tell us about your hostel' : 'Ask for a demo on WhatsApp'} ${arrow}</a>`;
   return page({
@@ -154,24 +163,23 @@ const product = (p, i) => {
     body: `<div class="pwrap" style="${pv(p)}">
 <section class="ph"><div class="wrap"><div class="ph-t"><p class="ph-n"><a href="/#products">Products</a><span aria-hidden="true">/</span>${p.name} ${st(p)}</p><h1>${p.h1.replace(/<\/?em>/g, '')}</h1><p class="lead">${p.lead}</p><p class="cta">${primary}</p><p class="proof">${p.st === 'dev' ? p.note.replace(/^Built /, 'Being built ') : p.note}</p></div>
 <div class="ph-v">${cart(p, 'xl')}</div></div></section>
-${core ? `<section class="sec first"><div class="wrap"><div class="sh"><h2>${p.key === 'mcm' ? 'Take a class right here' : 'Run a ward right here'}</h2><p>${p.key === 'mcm' ? 'Sample students, real arithmetic. Anyone below the 75% line is flagged when you submit.' : 'Sample patients. Discharge a bed, clean it, then admit the next one.'}</p></div>${p.key === 'mcm' ? demoCampus : demoHospital}</div></section>` : ''}
 ${p.shots.length ? `<section class="sec${core ? '' : ' first'}"><div class="wrap"><div class="shots n${p.shots.length}${p.tall ? ' tall' : ''}">${p.shots.map(([f, t, s]) => `<figure><div>${shot(f, p.name + ': ' + s)}</div><figcaption><b>${t}</b>${s}</figcaption></figure>`).join('')}</div></div></section>` : ''}
 <section class="sec"><div class="wrap two"><h2>${strip(p.howTitle)}</h2><ol class="steps v">${p.steps.map(([t, d]) => `<li><h3>${t}</h3><p>${d}</p></li>`).join('')}</ol></div></section>
 <section class="sec alt"><div class="wrap two"><h2>${strip(p.featTitle)}</h2><dl class="feats">${p.features.map(([, t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl></div></section>
-${core ? `<section class="sec"><div class="wrap two"><h2>Modules that plug in next</h2><div class="pm">${mods.map(([k, a, b]) => `<a href="/products/${k}/" style="${pv(by[k])}">${cart(by[k], 'md')}<span><b>${by[k].name}</b>${p.key === 'mcm' ? a : b}</span></a>`).join('')}</div></div></section>` : ''}
-${mod ? `<section class="sec"><div class="wrap two"><h2>Where it plugs in</h2><div class="pm">${['mcm', 'mhm'].map((k, j) => `<a href="/products/${k}/" style="${pv(by[k])}">${cart(by[k], 'md')}<span><b>${by[k].name}</b>${mods.find((m) => m[0] === p.key)[j + 1]}</span></a>`).join('')}</div></div></section>` : ''}
+${mod ? `<section class="sec"><div class="wrap two"><h2>Where it plugs in</h2><div class="pm">${['mcm', 'mhm'].map((k, j) => `<a href="/${k}/" style="${pv(by[k])}">${cart(by[k], 'md')}<span><b>${by[k].name}</b>${mods.find((m) => m[0] === p.key)[j + 1]}</span></a>`).join('')}</div></div></section>` : ''}
 <section class="sec"><div class="wrap two"><h2>Made for</h2><p class="who">${p.who.map((w) => `<span>${w}</span>`).join(' ')}</p></div></section>
 <section class="sec faq-s"><div class="wrap faq"><h2>Questions about ${p.code}</h2><div>${p.faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></div></section>
 <section class="pend"><div class="wrap"><div><h2>${p.ctaTitle || { mwm: 'See it on your own wards and blocks', mrm: 'Help us decide what it does first', myt: 'Put your playlist on', mxp: 'Want it in your city?', mft: 'Start with yourself and your parents' }[p.key] || (p.key === 'mcm' ? 'Want it for your campus?' : p.key === 'mhm' ? 'Bring your hospital onto one screen' : 'Want it for your work?')}</h2><p class="cta">${primary}</p></div>
-<a class="nx" href="/products/${next.key}/" style="${pv(next)}">${cart(next, 'md')}<span><small>Next on the shelf</small><b>${next.name}</b></span></a></div></section>
+<a class="nx" href="${href(next)}" style="${pv(next)}">${cart(next, 'md')}<span><small>Next on the shelf</small><b>${next.name}</b></span></a></div></section>
 </div>`
   });
 };
 
 const out = (f, s) => { const t = path.join(root, f); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, s); };
-out('index.html', home); P.forEach((p, i) => out(`products/${p.key}/index.html`, product(p, i)));
-out('404.html', page({ url: '/404.html', index: false, title: 'Page not found | xuMax.pk', desc: 'This page does not exist.', cls: 'plain', body: `<section class="plain-s"><div class="wrap"><h1>Nothing is plugged in here</h1><p class="lead">The page has moved or never existed. These will get you back on track.</p><p class="cta"><a class="btn lg" href="/">Go to the homepage ${arrow}</a><a class="txt" href="/#products">See all products</a></p></div></section>` }));
-out('privacy.html', page({ url: '/privacy.html', title: 'Privacy | xuMax.pk', desc: 'What xumax.pk does and does not do with your information.', cls: 'plain', body: `<section class="plain-s"><div class="wrap prose"><h1>Privacy</h1><p>This website has no accounts, no advertising and no analytics scripts.</p><h2>The demo form</h2><p>What you type in the form stays in your browser. Pressing the button opens WhatsApp with the message filled in, and it is sent only when you press send there. WhatsApp’s own privacy policy then applies.</p><h2>The working demos</h2><p>The attendance and ward demos use made up names. Nothing you tap is saved.</p><h2>Our host and fonts</h2><p>Our hosting company keeps ordinary server logs and may set a cookie to tell people from bots. Fonts are loaded from Google Fonts, which receives your IP address when it delivers them.</p><h2>Questions</h2><p>Write to <a href="mailto:${MAIL}">${MAIL}</a>.</p></div></section>` }));
-out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', ...P.map((p) => `/products/${p.key}/`), '/privacy.html'].map((u) => `<url><loc>${ORIGIN}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
+out('index.html', home); out('mcm/index.html', mcmPage); out('mhm/index.html', mhmPage);
+P.forEach((p, i) => href(p).startsWith('/products/') && out(`products/${p.key}/index.html`, product(p, i)));
+out('404.html', page({ url: '/404.html', index: false, title: 'Page not found | xuMax.pk', desc: 'This page does not exist.', cls: 'plain', body: `<section class="plain-s lost"><div class="wrap"><h1>Nothing is plugged in here</h1><p class="lead">The page has moved or never existed. These will get you back on track.</p><p class="cta"><a class="btn lg" href="/">Go to the homepage ${arrow}</a><a class="txt" href="/#products">See all products</a></p></div><canvas data-bot="back" role="img" aria-label="MaxBot from behind, showing the empty socket on his back"></canvas></section>` }));
+out('privacy.html', page({ url: '/privacy.html', title: 'Privacy | xuMax.pk', desc: 'What xumax.pk does and does not do with your information.', cls: 'plain', body: `<section class="plain-s"><div class="wrap prose"><h1>Privacy</h1><p>This website has no accounts, no advertising and no analytics scripts.</p><h2>The demo form</h2><p>What you type in the form stays in your browser. Pressing the button opens WhatsApp with the message filled in, and it is sent only when you press send there. WhatsApp’s own privacy policy then applies.</p><h2>The working demos</h2><p>The working demos use made up names. Nothing you tap is saved.</p><h2>Our host and fonts</h2><p>Our hosting company keeps ordinary server logs and may set a cookie to tell people from bots. Fonts are loaded from Google Fonts, which receives your IP address when it delivers them.</p><h2>Questions</h2><p>Write to <a href="mailto:${MAIL}">${MAIL}</a>.</p></div></section>` }));
+out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', ...P.map(href), '/privacy.html'].map((u) => `<url><loc>${ORIGIN}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 out('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);
 console.log('built', 1 + P.length + 2, 'pages');
